@@ -28,7 +28,9 @@ USER sathi
 # The database and the push-notification keys live here: keep it on a volume.
 VOLUME /app/data
 EXPOSE 8080
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
+# Lean defaults: the app needs ~300 MB. Hosts that bill by memory (Railway) stay cheap,
+# and 512 MB plans (Render free) don't run out. Override JAVA_OPTS for a bigger heap.
+ENV JAVA_OPTS="-Xmx320m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Duser.timezone=Asia/Kolkata"
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD wget -q -O /dev/null http://localhost:8080/api/societies || exit 1
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

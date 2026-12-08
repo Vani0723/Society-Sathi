@@ -1,4 +1,22 @@
-# Deploying SocietySathi on your own server
+# Deploying SocietySathi
+
+## Easiest: Railway (no server to manage)
+
+`railway.json` in the repository tells Railway to build the `Dockerfile`, check `/api/societies` for health, and restart
+on failure. Railway redeploys on every push to `main`.
+
+1. Go to https://railway.com, click **Login → GitHub**, and allow access to the **Society-Sathi** repository.
+2. Click **New Project → Deploy from GitHub repo → Society-Sathi**.
+3. In the service's **Variables** tab, add `JWT_SECRET` set to a random string of at least 32 characters
+   (`openssl rand -base64 48`). Optionally add `SEED_DEMO_DATA` = `false` for an empty start.
+4. In **Settings → Networking**, click **Generate Domain** and set the port to **8080** if asked. That gives a public
+   `https://...up.railway.app` link.
+5. Optional, to keep data across redeploys: right-click the service, choose **Attach volume**, and mount it at `/app/data`.
+
+Railway has no free plan: a one-time trial credit, then Hobby at $5/month including $5 of usage. The app uses
+about 300 MB of memory.
+
+# On your own server
 
 The app runs as two Docker containers:
 
