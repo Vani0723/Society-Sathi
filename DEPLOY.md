@@ -50,10 +50,13 @@ nano .env
 ## 4. Start it
 
 ```bash
-docker compose up -d --build
+docker compose pull      # download the ready-made image GitHub built (fast)
+docker compose up -d
 ```
 
-The first build takes 5–10 minutes. Then open `https://YOUR_DOMAIN`. Caddy gets the certificate on the first visit, which takes a few seconds.
+GitHub builds a fresh image on every push to `main` (see the repository's **Actions** tab and **Packages**). If the
+download fails, for example because the package is private (see *Private repository* below), build on the server
+instead with `docker compose up -d --build`, which takes 5–10 minutes. Then open `https://YOUR_DOMAIN`. Caddy gets the certificate on the first visit, which takes a few seconds.
 
 Check the status:
 
@@ -70,10 +73,24 @@ Push your changes to GitHub, then on the server run:
 ```bash
 cd Society-Sathi
 git pull
-docker compose up -d --build
+docker compose pull && docker compose up -d     # or: docker compose up -d --build
 ```
 
+Wait until the push's build shows a green tick under **Actions** on GitHub before pulling; that takes about 5 minutes.
+
 Data stays: it lives in the `sathi-data` volume, not in the container.
+
+## Private repository
+
+If the repository or its package is private, the server must log in once before `docker compose pull`. Create a
+token at GitHub → Settings → Developer settings → Personal access tokens (classic), with the **read:packages** scope,
+then run:
+
+```bash
+echo YOUR_TOKEN | docker login ghcr.io -u Vani0723 --password-stdin
+```
+
+Or make the image public on GitHub: open the package, then Package settings → Change visibility → Public.
 
 ## Backups and reset
 
