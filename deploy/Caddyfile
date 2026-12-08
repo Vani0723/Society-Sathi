@@ -1,0 +1,10 @@
+# Caddy gets and renews a free Let's Encrypt HTTPS certificate for DOMAIN automatically.
+{$DOMAIN} {
+	reverse_proxy app:8080
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

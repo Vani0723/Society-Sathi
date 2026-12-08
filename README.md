@@ -1,5 +1,7 @@
 # SocietySathi: staff management for residential societies
 
+> **Put it online:** see [DEPLOY.md](DEPLOY.md) for running it on your own server with Docker and automatic HTTPS.
+
 Residents find and hire cooks, maids and repair workers. Each society has an admin who approves residents, creates guard accounts and verifies staff IDs. Staff mark their leave (for example, going home in December or June). Security guards replace the paper gate register with a tap-to-mark IN/OUT screen. Residents get an alert when their cook or maid enters or leaves the society.
 
 ## Stack

@@ -1,6 +1,7 @@
 package com.societystaff.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -46,11 +47,13 @@ public class StaffProfile {
     private Integer perVisitRate;
 
     /** Days of the week they work, e.g. "MONDAY,TUESDAY,...". Existing rows default to every day. */
-    @Column(columnDefinition = "varchar(80) default 'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY,SUNDAY'")
+    @Column(length = 80)
+    @ColumnDefault("'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY,SUNDAY'")
     private String workingDays = "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY,SUNDAY";
 
     /** Parts of the day still free for new work, e.g. "MORNING,EVENING". */
-    @Column(columnDefinition = "varchar(40) default 'MORNING,AFTERNOON,EVENING'")
+    @Column(length = 40)
+    @ColumnDefault("'MORNING,AFTERNOON,EVENING'")
     private String freeSlots = "MORNING,AFTERNOON,EVENING";
 
     private String hometown;

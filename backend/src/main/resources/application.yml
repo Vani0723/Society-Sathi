@@ -1,5 +1,11 @@
 server:
   port: 8080
+  # Behind Caddy / nginx in production: trust its X-Forwarded-* headers.
+  forward-headers-strategy: native
+  compression:
+    enabled: true
+    # The default type list leaves out text/event-stream, so live updates are never buffered.
+    min-response-size: 1KB
 
 spring:
   application:
@@ -21,7 +27,8 @@ app:
     expiry-hours: 168
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
-  seed-demo-data: true
+  # Demo societies, staff and logins (password123) on first start.
+  seed-demo-data: ${SEED_DEMO_DATA:true}
   push:
     # Contact for browser push services (RFC 8292). Use a real mailto: or https: URL in production.
     subject: ${PUSH_SUBJECT:mailto:admin@example.com}
