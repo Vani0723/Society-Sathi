@@ -1,0 +1,21 @@
+# One-click hosting on Render (free plan): https://render.com/deploy?repo=https://github.com/Vani0723/Society-Sathi
+# Builds the Dockerfile and redeploys automatically on every push to main.
+services:
+  - type: web
+    name: society-sathi
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/societies
+    autoDeploy: true
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: TZ
+        value: Asia/Kolkata
+      # The free plan has 512 MB of memory: keep Java well inside it.
+      - key: JAVA_OPTS
+        value: -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Duser.timezone=Asia/Kolkata

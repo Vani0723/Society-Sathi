@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # Hosting platforms like Render tell the app its port through PORT.
+  port: ${PORT:8080}
   # Behind Caddy / nginx in production: trust its X-Forwarded-* headers.
   forward-headers-strategy: native
   compression:
