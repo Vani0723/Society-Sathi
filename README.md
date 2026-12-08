@@ -2,6 +2,8 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Vani0723/Society-Sathi)
 
+### 🔗 Live demo: **https://society-sathi-6xhf.onrender.com**
+
 **Try it:** demo logins all use the password `password123`: resident `9100000001`, cook `9200000001`, guard `9000000001`, society admin `9300000001`.
 The free hosting sleeps when unused, so the first visit can take about a minute, and demo data resets now and then.
 
