@@ -1,0 +1,178 @@
+import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { api } from '../../api.js'
+import { useApi } from '../../hooks.js'
+import { Empty, ErrorBox } from '../../components/ui.jsx'
+import { FreeSlots, Rates, WeekStrip } from '../../components/StaffFields.jsx'
+import {
+  CATEGORIES, STATUS_COLOR, WEEKDAY_SHORT, catLabel, fmtDate, fmtWeekday, isoDay, money, statusText, workingDaysBetween,
+} from '../../format.js'
+import { initials } from '../Profile.jsx'
+
+export default function FindStaff() {
+  const [params, setParams] = useSearchParams()
+  const category = params.get('category') || 'COOK'
+  const date = params.get('date') || isoDay()
+  const onlyAvailable = params.get('all') !== '1'
+  const update = (k, v) => { const p = new URLSearchParams(params); p.set(k, v); setParams(p) }
+
+  const { data, error, loading } = useApi(`/staff?category=${category}&date=${date}&onlyAvailable=${onlyAvailable}`)
+  const [booking, setBooking] = useState(null)
+  const [done, setDone] = useState(null)
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Find staff</h1>
+        <p className="muted">Pick what you need and the day you need them. Rates and availability are set by the staff themselves.</p>
+      </div>
+
+      <div className="filters card">
+        <div className="chips">
+          {Object.entries(CATEGORIES).map(([k, v]) => (
+            <button key={k} className={`chip ${k === category ? 'on' : ''}`} onClick={() => update('category', k)}>{v.icon} {v.label}</button>
+          ))}
+        </div>
+        <div className="row gap wrap">
+          <label className="grow">Needed on
+            <input type="date" value={date} min={isoDay()} onChange={(e) => update('date', e.target.value)} />
+          </label>
+          <label className="check"><input type="checkbox" checked={!onlyAvailable} onChange={(e) => update('all', e.target.checked ? '1' : '0')} /> Also show people who aren't free</label>
+        </div>
+      </div>
+
+      {done && <div className="success">{done}</div>}
+      <ErrorBox error={error} />
+      {!loading && data?.length === 0 && (
+        <Empty>No {CATEGORIES[category].label.toLowerCase()} is free on {fmtWeekday(date)}. Try another date or tick "Also show people who aren't free".</Empty>
+      )}
+
+      <ul className="list grid">
+        {data?.map((s) => (
+          <li key={s.id} className={`card staff-card ${s.statusOnDate !== 'AVAILABLE' ? 'dim' : ''}`}>
+            <div className="staff-top">
+              <span className="avatar mid">{initials(s.name)}</span>
+              <div className="grow">
+                <div className="title">{s.name} {s.verified && <span className="verified" title={`ID verified by ${s.verifiedBy}`}>✔ Verified</span>}</div>
+                <div className="small muted">
+                  {catLabel(s.category)}{s.experienceYears != null && ` · ${s.experienceYears} yrs`}{s.hometown && ` · ${s.hometown}`}
+                </div>
+              </div>
+            </div>
+
+            <div className={`day-status ${STATUS_COLOR[s.statusOnDate]}`}>{statusText(s, date)}</div>
+
+            <Rates staff={s} highlight={['COOK', 'MAID'].includes(s.category) ? 'REGULAR' : 'ONE_TIME'} />
+
+            <div>
+              <div className="small muted strip-label">Next 7 days from {fmtDate(date)}</div>
+              <WeekStrip days={s.nextDays} />
+            </div>
+            <FreeSlots slots={s.freeSlots} />
+            {s.workingDays.length < 7 && (
+              <div className="small muted">Weekly off: {Object.keys(WEEKDAY_SHORT).filter((d) => !s.workingDays.includes(d)).map((d) => WEEKDAY_SHORT[d]).join(', ')}</div>
+            )}
+            {s.skills && <div className="small">🧾 {s.skills}</div>}
+            <div className="small muted">Works in: {s.societies.map((x) => x.name).join(', ') || '—'}</div>
+
+            <button className="primary" onClick={() => setBooking(s)}>Request {s.name.split(' ')[0]}</button>
+          </li>
+        ))}
+      </ul>
+
+      {booking && (
+        <BookingSheet staff={booking} date={date} onClose={() => setBooking(null)}
+          onDone={() => { setBooking(null); setDone(`Request sent to ${booking.name}. You'll get an alert when they reply.`) }} />
+      )}
+    </>
+  )
+}
+
+function BookingSheet({ staff, date, onClose, onDone }) {
+  const repair = !['COOK', 'MAID'].includes(staff.category)
+  const [form, setForm] = useState({
+    type: repair ? 'ONE_TIME' : 'REGULAR', startDate: date, endDate: repair ? date : '', timing: '', note: '',
+  })
+  const [error, setError] = useState(null)
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+
+  const submit = async (e) => {
+    e.preventDefault()
+    try {
+      await api('/engagements', { method: 'POST', body: { ...form, staffId: staff.id, endDate: form.endDate || null } })
+      onDone()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const startStatus = staff.nextDays?.find((d) => d.date === form.startDate)?.status
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        <div className="row between">
+          <h3>Request {staff.name}</h3>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+        <Rates staff={staff} highlight={form.type} />
+        <FreeSlots slots={staff.freeSlots} />
+
+        <div className="segmented">
+          {[['REGULAR', 'Monthly'], ['TEMPORARY', 'Few days'], ['ONE_TIME', 'One time']].map(([k, l]) => (
+            <button type="button" key={k} className={form.type === k ? 'on' : ''}
+              onClick={() => setForm({ ...form, type: k, endDate: k === 'ONE_TIME' ? form.startDate : k === 'REGULAR' ? '' : form.endDate })}>{l}</button>
+          ))}
+        </div>
+
+        <div className="row gap">
+          <label className="grow">{form.type === 'ONE_TIME' ? 'On' : 'From'}
+            <input type="date" min={isoDay()} value={form.startDate}
+              onChange={(e) => setForm({ ...form, startDate: e.target.value, ...(form.type === 'ONE_TIME' && { endDate: e.target.value }) })} required />
+          </label>
+          {form.type !== 'ONE_TIME' && (
+            <label className="grow">Until{form.type === 'REGULAR' && ' (optional)'}
+              <input type="date" min={form.startDate} value={form.endDate} onChange={set('endDate')} required={form.type === 'TEMPORARY'} />
+            </label>
+          )}
+        </div>
+
+        {startStatus && startStatus !== 'AVAILABLE' && (
+          <div className="warn">⚠ {staff.name.split(' ')[0]} is {startStatus === 'OFF_DAY' ? `off on ${fmtWeekday(form.startDate)}` : startStatus === 'ON_LEAVE' ? 'on leave that day' : 'fully booked'}. You can still ask.</div>
+        )}
+
+        <Estimate staff={staff} form={form} />
+
+        <label>Timing<input value={form.timing} onChange={set('timing')} placeholder="e.g. 8-9 AM and 7-8 PM" /></label>
+        <label>Note<textarea rows={3} value={form.note} onChange={set('note')} placeholder="e.g. 3 people, veg only / fan not working in bedroom" /></label>
+        <ErrorBox error={error} />
+        <div className="row gap">
+          <button type="button" className="secondary grow" onClick={onClose}>Cancel</button>
+          <button className="primary grow">Send request</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+/** Price estimate from the staff member's own rates. Final price is agreed between them. */
+function Estimate({ staff, form }) {
+  let text = null
+  if (form.type === 'REGULAR') {
+    text = staff.expectedMonthlyRate != null ? <><b>{money(staff.expectedMonthlyRate)}</b> per month</> : null
+  } else if (form.type === 'ONE_TIME') {
+    text = staff.perVisitRate != null ? <><b>{money(staff.perVisitRate)}</b> for the visit</> : null
+  } else if (staff.dailyRate != null && form.endDate) {
+    const days = workingDaysBetween(form.startDate, form.endDate, staff.workingDays)
+    const off = 7 - staff.workingDays.length
+    text = <>{days} working day{days === 1 ? '' : 's'} × {money(staff.dailyRate)} = <b>{money(days * staff.dailyRate)}</b>{off > 0 && <span className="muted"> (weekly off days not counted)</span>}</>
+  } else if (staff.dailyRate != null) {
+    text = <><b>{money(staff.dailyRate)}</b> per day. Pick an end date for the total.</>
+  }
+  return (
+    <div className="estimate">
+      <span className="muted small">Estimated cost</span>
+      <div>{text ?? <span className="muted">This rate isn't listed. Agree on a price directly.</span>}</div>
+    </div>
+  )
+}

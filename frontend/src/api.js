@@ -1,0 +1,35 @@
+const TOKEN_KEY = 'societyhelp.token'
+
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (t) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+/** fetch wrapper: adds the JWT, parses JSON, and throws Error(message) on failure. */
+export async function api(path, { method = 'GET', body } = {}) {
+  const headers = {}
+  const token = tokenStore.get()
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+  if (res.status === 401 && token) {
+    tokenStore.clear()
+    window.location.href = '/login'
+    throw new Error('Session expired, please log in again')
+  }
+  const text = await res.text()
+  const data = text ? JSON.parse(text) : null
+  if (res.status === 403 && /approval|disabled/i.test(data?.message ?? '')) {
+    // Account was disabled (or is still pending): let AuthProvider reload the user and show the right screen.
+    window.dispatchEvent(new Event('account-status-changed'))
+  }
+  if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`)
+  return data
+}
