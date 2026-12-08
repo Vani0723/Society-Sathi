@@ -5,7 +5,7 @@ export default function AuthShell({ title, subtitle, children }) {
       <aside className="auth-hero">
         <div className="hero-brand">
           <img src="/icons/icon-192.png" alt="" width="44" height="44" />
-          <span>SocietyHelp</span>
+          <span>SocietySathi</span>
         </div>
         <h2 className="hero-title">Your society's cooks, maids & repair help, in one place.</h2>
         <ul className="hero-points">
@@ -18,7 +18,7 @@ export default function AuthShell({ title, subtitle, children }) {
       <main className="auth-main">
         <div className="auth-box">
           <div className="auth-mobile-brand">
-            <img src="/icons/icon-192.png" alt="" width="36" height="36" /> SocietyHelp
+            <img src="/icons/icon-192.png" alt="" width="36" height="36" /> SocietySathi
           </div>
           <h1>{title}</h1>
           {subtitle && <p className="muted">{subtitle}</p>}

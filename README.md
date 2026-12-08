@@ -1,4 +1,4 @@
-# SocietyHelp: staff management for residential societies
+# SocietySathi: staff management for residential societies
 
 Residents find and hire cooks, maids and repair workers. Each society has an admin who approves residents, creates guard accounts and verifies staff IDs. Staff mark their leave (for example, going home in December or June). Security guards replace the paper gate register with a tap-to-mark IN/OUT screen. Residents get an alert when their cook or maid enters or leaves the society.
 
@@ -108,7 +108,7 @@ Every logged-in tab keeps one **Server-Sent Events** stream open (`GET /api/even
 - The stream uses `fetch` with the `Authorization` header (not `EventSource`), so the token never appears in URLs or server logs.
 
 ## Install as an app and get push alerts
-SocietyHelp is a **Progressive Web App**: it installs to the home screen and opens full-screen like a native app.
+SocietySathi is a **Progressive Web App**: it installs to the home screen and opens full-screen like a native app.
 
 - **Android / desktop Chrome / Edge:** tap **📲 Install app** in the top bar (or use the browser's menu, then Install).
 - **iPhone (iOS 16.4+):** Safari, then **Share → Add to Home Screen**, then open it from the home screen. The app shows this tip on iPhones. Apple only allows push for web apps added to the home screen.

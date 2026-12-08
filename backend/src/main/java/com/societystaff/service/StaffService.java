@@ -62,7 +62,7 @@ public class StaffService {
         return staffProfiles.findByUser_Phone(phone == null ? "" : phone.trim())
                 .map(p -> mapper.staff(p, false))
                 .orElseThrow(() -> new ApiException(org.springframework.http.HttpStatus.NOT_FOUND,
-                        "No cook, maid or worker with this number is on SocietyHelp yet. Ask them to sign up."));
+                        "No cook, maid or worker with this number is on SocietySathi yet. Ask them to sign up."));
     }
 
     @Transactional(readOnly = true)

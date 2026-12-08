@@ -204,7 +204,7 @@ function AddExistingStaff({ onAdded }) {
   return (
     <div className="card">
       <div className="title">Add someone who already works for you</div>
-      <p className="small muted">Enter their mobile number. They must have SocietyHelp and will be asked to confirm, so nobody can be added without agreeing.</p>
+      <p className="small muted">Enter their mobile number. They must have SocietySathi and will be asked to confirm, so nobody can be added without agreeing.</p>
       <form className="row gap" onSubmit={lookup}>
         <input className="grow" inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
         <button className="secondary" disabled={phone.length !== 10}>Find</button>

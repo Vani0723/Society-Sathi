@@ -67,7 +67,7 @@ export function JoinSheet({ sid, amenity, onClose, onDone }) {
       await loadRazorpay()
       const rzp = new window.Razorpay({
         key: o.keyId, order_id: o.orderId, amount: o.amount * 100, currency: 'INR',
-        name: 'SocietyHelp', description: `${o.amenityName}, ${o.months} month${o.months > 1 ? 's' : ''}`,
+        name: 'SocietySathi', description: `${o.amenityName}, ${o.months} month${o.months > 1 ? 's' : ''}`,
         prefill: { name: o.name, contact: o.phone }, theme: { color: '#0f766e' },
         handler: (res) => confirm(o, {
           razorpayOrderId: res.razorpay_order_id, razorpayPaymentId: res.razorpay_payment_id, razorpaySignature: res.razorpay_signature,

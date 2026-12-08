@@ -32,7 +32,7 @@ public class NotificationService {
     public void notify(User user, String message, String url) {
         Notification n = notifications.save(new Notification(user, message));
         live.send(user.getId(), "notification", mapper.notification(n));
-        push.send(user.getId(), "SocietyHelp", message, url, "n" + n.getId());
+        push.send(user.getId(), "SocietySathi", message, url, "n" + n.getId());
     }
 
     /** Where tapping a push notification should open the app. */

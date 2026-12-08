@@ -41,7 +41,7 @@ export default function Layout() {
   const [pushOn, setPushOn] = useState(false)
   const [installable, setInstallable] = useState(canInstall())
   const [online, setOnline] = useState(navigator.onLine)
-  const [iosTipHidden, setIosTipHidden] = useState(localStorage.getItem('societyhelp.iosTip') === 'hidden')
+  const [iosTipHidden, setIosTipHidden] = useState(localStorage.getItem('societysathi.iosTip') === 'hidden')
 
   useEffect(() => {
     // Already allowed (e.g. after logging in again): register this device for push silently.
@@ -65,7 +65,7 @@ export default function Layout() {
     navigator.vibrate?.([80, 60, 80])
     // Push (service worker) shows background alerts; this is the fallback where push isn't available.
     if (!pushOn && document.hidden && permission === 'granted') {
-      try { new Notification('SocietyHelp', { body: n.message, tag: `n${n.id}` }) } catch { /* some mobile browsers need a service worker */ }
+      try { new Notification('SocietySathi', { body: n.message, tag: `n${n.id}` }) } catch { /* some mobile browsers need a service worker */ }
     }
   })
 
@@ -88,7 +88,7 @@ export default function Layout() {
         <Link to="/profile" className="me" title="My profile">
           <span className="avatar">{initials(user.name)}</span>
           <div className="me-text">
-            <div className="brand">SocietyHelp</div>
+            <div className="brand">SocietySathi</div>
             <div className="sub">
               <span className={`live-dot ${connected ? 'on' : ''}`} title={connected ? 'Live updates on' : 'Reconnecting…'} />
               {displayName}{user.societyName ? ` · ${user.societyName}` : ''}
@@ -96,7 +96,7 @@ export default function Layout() {
           </div>
         </Link>
         <Link to="/" className="desk-brand">
-          <img src="/icons/icon-192.png" alt="" width="30" height="30" /> SocietyHelp
+          <img src="/icons/icon-192.png" alt="" width="30" height="30" /> SocietySathi
         </Link>
         <div className="top-actions">
           {installable && <button className="install-btn" onClick={installApp}>📲 Install app</button>}
@@ -138,8 +138,8 @@ export default function Layout() {
         )}
         {showIosTip && (
           <div className="alert-banner ios-tip">
-            📲 On iPhone: tap <b>Share</b> → <b>Add to Home Screen</b>, then open SocietyHelp from there to get alerts.
-            <button className="link-dark" onClick={() => { localStorage.setItem('societyhelp.iosTip', 'hidden'); setIosTipHidden(true) }}>✕</button>
+            📲 On iPhone: tap <b>Share</b> → <b>Add to Home Screen</b>, then open SocietySathi from there to get alerts.
+            <button className="link-dark" onClick={() => { localStorage.setItem('societysathi.iosTip', 'hidden'); setIosTipHidden(true) }}>✕</button>
           </div>
         )}
         <main className="content">

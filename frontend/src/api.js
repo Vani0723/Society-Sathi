@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'societyhelp.token'
+const TOKEN_KEY = 'societysathi.token'
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),

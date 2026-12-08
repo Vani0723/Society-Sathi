@@ -1,5 +1,5 @@
-/* SocietyHelp service worker: offline app shell, push notifications, notification taps. */
-const CACHE = 'societyhelp-v1'
+/* SocietySathi service worker: offline app shell, push notifications, notification taps. */
+const CACHE = 'societysathi-v1'
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/badge-96.png']
 
 self.addEventListener('install', (event) => {
@@ -53,7 +53,7 @@ self.addEventListener('push', (event) => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     if (windows.some((w) => w.focused)) return
 
-    await self.registration.showNotification(data.title || 'SocietyHelp', {
+    await self.registration.showNotification(data.title || 'SocietySathi', {
       body: data.body || 'You have a new alert',
       tag: data.tag,
       icon: '/icons/icon-192.png',

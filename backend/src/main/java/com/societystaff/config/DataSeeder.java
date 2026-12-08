@@ -124,7 +124,7 @@ public class DataSeeder implements CommandLineRunner {
                 NoticeCategory.URGENT, NoticeAudience.EVERYONE, false);
         notice(s, "Maintenance dues for December", "Please pay by the 10th at the society office or by UPI. Late fee ₹100 after that.",
                 NoticeCategory.GENERAL, NoticeAudience.RESIDENTS, false);
-        notice(s, "Staff entry with gate pass", "All cooks, maids and workers must show their SocietyHelp gate pass QR at the main gate.",
+        notice(s, "Staff entry with gate pass", "All cooks, maids and workers must show their SocietySathi gate pass QR at the main gate.",
                 NoticeCategory.RULES, NoticeAudience.EVERYONE, false);
     }
 

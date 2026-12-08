@@ -15,7 +15,7 @@ export default function Pending() {
   const disabled = user.status === 'DISABLED'
   return (
     <div className="auth-page">
-      <h1 className="brand big">SocietyHelp</h1>
+      <h1 className="brand big">SocietySathi</h1>
       <div className="card">
         <div className="title">{disabled ? 'Account disabled' : 'Waiting for approval'}</div>
         <p className="small">

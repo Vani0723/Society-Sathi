@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class GatePassService {
 
-    public static final String QR_PREFIX = "SOCIETYHELP:";
+    public static final String QR_PREFIX = "SOCIETYSATHI:";
     private static final long VALID_SECONDS = 90;
 
     private record Pass(Long staffId, Instant expiresAt) {
