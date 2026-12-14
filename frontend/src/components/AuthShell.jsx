@@ -7,7 +7,7 @@ export default function AuthShell({ title, subtitle, children }) {
           <img src="/icons/icon-192.png" alt="" width="44" height="44" />
           <span>SocietySathi</span>
         </div>
-        <h2 className="hero-title">Your society's cooks, maids & repair help, in one place.</h2>
+        <h2 className="hero-title">Your society's cooks, maids & repair help, <em>in one place.</em></h2>
         <ul className="hero-points">
           <li><span>🔍</span><div><b>Find help for any day</b><br />See who's free, their monthly, daily and per-visit rates.</div></li>
           <li><span>🚪</span><div><b>Know when they arrive</b><br />The guard scans a QR pass, and you get an alert instantly.</div></li>

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import { AuthProvider } from './auth.jsx'
+import '@fontsource-variable/plus-jakarta-sans'
 import './styles.css'
 import { registerServiceWorker } from './pwa.js'
 

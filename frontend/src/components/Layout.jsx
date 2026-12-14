@@ -81,6 +81,8 @@ export default function Layout() {
 
   const role = { RESIDENT: 'Resident', STAFF: 'Staff', SECURITY: 'Security', ADMIN: 'Society admin' }[user.role]
   const displayName = user.name.replace(/^Admin - .*/, 'Society admin')
+  // "Aman (Flat B-204)" -> "Aman"
+  const greetName = displayName.split(/[\s(]/)[0]
 
   return (
     <div className="app">
@@ -88,10 +90,10 @@ export default function Layout() {
         <Link to="/profile" className="me" title="My profile">
           <span className="avatar">{initials(user.name)}</span>
           <div className="me-text">
-            <div className="brand">SocietySathi</div>
+            <div className="brand">{user.role === 'ADMIN' ? 'Society admin' : `Hi, ${greetName} 👋`}</div>
             <div className="sub">
               <span className={`live-dot ${connected ? 'on' : ''}`} title={connected ? 'Live updates on' : 'Reconnecting…'} />
-              {displayName}{user.societyName ? ` · ${user.societyName}` : ''}
+              {user.societyName || role}
             </div>
           </div>
         </Link>
