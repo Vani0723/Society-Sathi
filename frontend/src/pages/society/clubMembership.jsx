@@ -1,3 +1,5 @@
+import { FileUp, TriangleAlert, X } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { api } from '../../api.js'
 import { ErrorBox } from '../../components/ui.jsx'
@@ -68,7 +70,7 @@ export function JoinSheet({ sid, amenity, onClose, onDone }) {
       const rzp = new window.Razorpay({
         key: o.keyId, order_id: o.orderId, amount: o.amount * 100, currency: 'INR',
         name: 'SocietySathi', description: `${o.amenityName}, ${o.months} month${o.months > 1 ? 's' : ''}`,
-        prefill: { name: o.name, contact: o.phone }, theme: { color: '#4f3fd6' },
+        prefill: { name: o.name, contact: o.phone }, theme: { color: '#23753f' },
         handler: (res) => confirm(o, {
           razorpayOrderId: res.razorpay_order_id, razorpayPaymentId: res.razorpay_payment_id, razorpaySignature: res.razorpay_signature,
         }).catch((e) => { setError(e.message); setBusy(false) }),
@@ -88,7 +90,7 @@ export function JoinSheet({ sid, amenity, onClose, onDone }) {
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="row between">
           <h3>{renewing ? 'Renew' : 'Join'} {amenity.name}</h3>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Ic as={X} /></button>
         </div>
         {!order ? (
           <>
@@ -239,7 +241,7 @@ export function ImportMembers({ sid, amenity, onDone }) {
         “I'm a member” requests from those flats are approved automatically.
       </div>
       <div className="row gap wrap">
-        <label className="btn secondary small file-btn">📄 Choose CSV file<input type="file" accept=".csv,text/csv,.txt,.xls,.xlsx" onChange={pick} hidden /></label>
+        <label className="btn secondary small file-btn"><Ic as={FileUp} /> Choose CSV file<input type="file" accept=".csv,text/csv,.txt,.xls,.xlsx" onChange={pick} hidden /></label>
         <a className="small" download="member-list-template.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`}>Download a sample</a>
       </div>
       <ErrorBox error={error} />
@@ -254,7 +256,7 @@ export function ImportMembers({ sid, amenity, onDone }) {
             </tbody>
           </table>
           {parsed.rows.length > 5 && <div className="small muted">…and {parsed.rows.length - 5} more</div>}
-          {parsed.problems.map((p) => <div key={p} className="small warn-text">⚠ {p}</div>)}
+          {parsed.problems.map((p) => <div key={p} className="small warn-text"><Ic as={TriangleAlert} /> {p}</div>)}
           <button className="primary small" disabled={busy || !parsed.rows.length} onClick={upload}>{busy ? 'Uploading…' : `Give ${parsed.rows.length} flat${parsed.rows.length === 1 ? '' : 's'} access`}</button>
         </div>
       )}
@@ -262,7 +264,7 @@ export function ImportMembers({ sid, amenity, onDone }) {
         <div className="success small">
           Done: {result.added} new, {result.updated} updated, {result.unchanged} already up to date
           {result.claimsApproved > 0 && `, ${result.claimsApproved} waiting request${result.claimsApproved === 1 ? '' : 's'} approved`}.
-          {result.problems.map((p) => <div key={p} className="warn-text">⚠ {p}</div>)}
+          {result.problems.map((p) => <div key={p} className="warn-text"><Ic as={TriangleAlert} /> {p}</div>)}
         </div>
       )}
     </div>

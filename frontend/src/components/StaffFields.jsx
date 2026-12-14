@@ -1,3 +1,5 @@
+import { Clock, House, Wrench } from 'lucide-react'
+import { Ic } from './icons.jsx'
 import { SLOTS, STATUS_COLOR, WEEKDAYS, WEEKDAY_SHORT, fmtClock, isRepair, money, workWindow } from '../format.js'
 
 /** Monthly / daily / per-visit rate inputs (staff sign-up and profile). */
@@ -121,15 +123,15 @@ export function CapacityFields({ category, form, set }) {
   )
 }
 
-/** "🕖 7 AM – 9 PM · Flats 3/5 · Jobs on 13 Dec 1/2" on staff cards. */
+/** "7 AM – 9 PM · Flats 3/5 · Jobs on 13 Dec 1/2" on staff cards. */
 export function Capacity({ staff, dateLabel }) {
   const flatsFull = staff.flatsTaken >= staff.maxFlats
   const jobsFull = staff.jobsOnDate >= staff.maxJobsPerDay
   return (
     <div className="capacity small">
-      <span>🕖 {fmtClock(staff.workStart)} – {fmtClock(staff.workEnd)}</span>
-      <span className={flatsFull ? 'full' : ''}>🏠 Flats {staff.flatsTaken}/{staff.maxFlats}{flatsFull && ' · full'}</span>
-      <span className={jobsFull ? 'full' : ''}>🔧 Jobs {dateLabel} {staff.jobsOnDate}/{staff.maxJobsPerDay}{jobsFull && ' · full'}</span>
+      <span className="with-ic"><Ic as={Clock} />{fmtClock(staff.workStart)} – {fmtClock(staff.workEnd)}</span>
+      <span className={`with-ic ${flatsFull ? 'full' : ''}`}><Ic as={House} />Flats {staff.flatsTaken}/{staff.maxFlats}{flatsFull && ' · full'}</span>
+      <span className={`with-ic ${jobsFull ? 'full' : ''}`}><Ic as={Wrench} />Jobs {dateLabel} {staff.jobsOnDate}/{staff.maxJobsPerDay}{jobsFull && ' · full'}</span>
     </div>
   )
 }

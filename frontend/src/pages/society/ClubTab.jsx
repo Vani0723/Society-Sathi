@@ -1,3 +1,5 @@
+import { Check, Clock, Lock, Pencil, X } from 'lucide-react'
+import { AmenityIcon, Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
@@ -5,7 +7,6 @@ import { Empty, ErrorBox } from '../../components/ui.jsx'
 import { fmtDate, isoDay } from '../../format.js'
 import { FeeLine, ImportMembers, JoinSheet, PLANS } from './clubMembership.jsx'
 
-export const AMENITY_ICONS = { POOL: '🏊', GYM: '🏋️', COURT: '🏸', CLUBHOUSE: '🏛️', PLAY_AREA: '🛝', HALL: '🎊', OTHER: '📍' }
 const AMENITY_TYPES = { POOL: 'Pool', GYM: 'Gym', COURT: 'Court', CLUBHOUSE: 'Clubhouse', PLAY_AREA: 'Play area', HALL: 'Hall', OTHER: 'Other' }
 const STATUS = { OPEN: ['Open', 'green'], CLOSED: ['Closed', 'red'], MAINTENANCE: ['Under maintenance', 'orange'] }
 
@@ -34,7 +35,7 @@ export default function ClubTab({ sid, isAdmin, role }) {
             <li key={a.id} className={`card amenity ${members === a.id || claiming === a.id ? 'expanded' : ''}`}>
               <div className="row between">
                 <div className="row gap">
-                  <span className="amenity-icon">{AMENITY_ICONS[a.type]}</span>
+                  <span className="amenity-icon"><AmenityIcon type={a.type} size={24} /></span>
                   <div>
                     <div className="title">{a.name}</div>
                     {a.location && <div className="small muted">{a.location}</div>}
@@ -43,15 +44,15 @@ export default function ClubTab({ sid, isAdmin, role }) {
                 <span className={`pill ${color}`}>{label}</span>
               </div>
               {a.statusNote && <div className="small status-note">{a.statusNote}</div>}
-              {a.timings && <div className="small">🕒 {a.timings}</div>}
+              {a.timings && <div className="small with-ic"><Ic as={Clock} />{a.timings}</div>}
               {a.rules && <details className="small"><summary>Rules</summary>{a.rules}</details>}
               <div className="row between">
                 {isResident && (a.membersOnly
                   ? (a.myAccess
-                    ? <span className="pill green">✔ You have access{a.myValidUntil ? ` till ${fmtDate(a.myValidUntil)}` : ''}</span>
+                    ? <span className="pill green"><Ic as={Check} /> You have access{a.myValidUntil ? ` till ${fmtDate(a.myValidUntil)}` : ''}</span>
                     : a.myRequestPending
                       ? <span className="pill orange">⏳ Membership sent, office to confirm</span>
-                      : <span className="pill grey">🔒 Members only</span>)
+                      : <span className="pill grey"><Ic as={Lock} /> Members only</span>)
                   : <span className="pill blue">Open to all residents</span>)}
                 {isResident && a.membersOnly && a.myAccess && a.myValidUntil && sells(a) && (
                   <button className="secondary small" onClick={() => setJoining(a)}>Renew</button>
@@ -60,7 +61,7 @@ export default function ClubTab({ sid, isAdmin, role }) {
                   <button className="link-muted small" onClick={async () => { await api(`/societies/${sid}/amenities/${a.id}/my-membership`, { method: 'DELETE' }); reload() }}>Cancel</button>
                 )}
                 {!isResident && (
-                  <span className="small muted">{a.membersOnly ? `🔒 Members only · ${a.memberCount} flat${a.memberCount === 1 ? '' : 's'}` : 'Open to all residents'}</span>
+                  <span className="small muted">{a.membersOnly ? `Members only · ${a.memberCount} flat${a.memberCount === 1 ? '' : 's'}` : 'Open to all residents'}</span>
                 )}
                 {!isResident && a.membersOnly && (
                   <button className="secondary small" onClick={() => setMembers(members === a.id ? null : a.id)}>
@@ -71,7 +72,7 @@ export default function ClubTab({ sid, isAdmin, role }) {
               </div>
               {isAdmin && (
                 <div className="row gap">
-                  <button className="secondary small" onClick={() => setEditing(a)}>✏️ Edit / status</button>
+                  <button className="secondary small" onClick={() => setEditing(a)}><Ic as={Pencil} /> Edit / status</button>
                   <button className="danger small" onClick={async () => { if (confirm(`Delete ${a.name}?`)) { await api(`/societies/${sid}/amenities/${a.id}`, { method: 'DELETE' }); reload() } }}>Delete</button>
                 </div>
               )}
@@ -158,7 +159,7 @@ function AmenityForm({ sid, amenity, onDone }) {
         <label className="grow">Name<input value={form.name} onChange={set('name')} required /></label>
         <label>Type
           <select value={form.type} onChange={set('type')}>
-            {Object.entries(AMENITY_TYPES).map(([k, l]) => <option key={k} value={k}>{AMENITY_ICONS[k]} {l}</option>)}
+            {Object.entries(AMENITY_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </label>
       </div>
@@ -254,7 +255,7 @@ function Members({ sid, amenity, isAdmin, onChange }) {
                         <button className="primary small" onClick={() => approve(m)}>Approve</button>
                         <button className="danger small" onClick={() => remove(m, true)}>Reject</button>
                       </>
-                    : <button className="icon-btn" title="Remove" onClick={() => remove(m)}>✕</button>}
+                    : <button className="icon-btn" title="Remove" onClick={() => remove(m)}><Ic as={X} /></button>}
                 </td>
               )}
             </tr>

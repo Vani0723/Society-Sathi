@@ -1,3 +1,5 @@
+import { BadgeCheck, Bell, BellRing, BookOpen, Building2, CalendarCheck, ClipboardList, DoorOpen, Download, House, LayoutDashboard, QrCode, Search, Share, UserRound, Users, X } from 'lucide-react'
+import { Ic } from './icons.jsx'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
@@ -8,26 +10,26 @@ import { canInstall, enablePush, installApp, isIos, isStandalone, pushSupported 
 
 const NAV = {
   RESIDENT: [
-    ['/home', '🏠', 'Today'],
-    ['/find', '🔍', 'Find staff'],
-    ['/society', '🏢', 'Society'],
-    ['/bookings', '📋', 'Bookings'],
+    ['/home', House, 'Today'],
+    ['/find', Search, 'Find staff'],
+    ['/society', Building2, 'Society'],
+    ['/bookings', CalendarCheck, 'Bookings'],
   ],
   STAFF: [
-    ['/work', '📋', 'My work'],
-    ['/pass', '🔳', 'Gate pass'],
-    ['/society', '🏢', 'Society'],
+    ['/work', ClipboardList, 'My work'],
+    ['/pass', QrCode, 'Gate pass'],
+    ['/society', Building2, 'Society'],
   ],
   ADMIN: [
-    ['/admin', '📊', 'Overview'],
-    ['/admin/residents', '🏠', 'Residents'],
-    ['/admin/staff', '✔', 'Staff'],
-    ['/society', '🏢', 'Society'],
+    ['/admin', LayoutDashboard, 'Overview'],
+    ['/admin/residents', Users, 'Residents'],
+    ['/admin/staff', BadgeCheck, 'Staff'],
+    ['/society', Building2, 'Society'],
   ],
   SECURITY: [
-    ['/gate', '🚪', 'Gate'],
-    ['/register-book', '📖', 'Register'],
-    ['/society', '🏢', 'Society'],
+    ['/gate', DoorOpen, 'Gate'],
+    ['/register-book', BookOpen, 'Register'],
+    ['/society', Building2, 'Society'],
   ],
 }
 
@@ -77,7 +79,7 @@ export default function Layout() {
   }
   const showIosTip = isIos() && !isStandalone() && !iosTipHidden
   const unread = data?.unread ?? 0
-  const links = [...(NAV[user.role] ?? []), ['/notifications', '🔔', 'Alerts']]
+  const links = [...(NAV[user.role] ?? []), ['/notifications', Bell, 'Alerts']]
 
   const role = { RESIDENT: 'Resident', STAFF: 'Staff', SECURITY: 'Security', ADMIN: 'Society admin' }[user.role]
   const displayName = user.name.replace(/^Admin - .*/, 'Society admin')
@@ -90,7 +92,7 @@ export default function Layout() {
         <Link to="/profile" className="me" title="My profile">
           <span className="avatar">{initials(user.name)}</span>
           <div className="me-text">
-            <div className="brand">{user.role === 'ADMIN' ? 'Society admin' : `Hi, ${greetName} 👋`}</div>
+            <div className="brand">{user.role === 'ADMIN' ? 'Society admin' : `Hi, ${greetName}`}</div>
             <div className="sub">
               <span className={`live-dot ${connected ? 'on' : ''}`} title={connected ? 'Live updates on' : 'Reconnecting…'} />
               {user.societyName || role}
@@ -101,7 +103,7 @@ export default function Layout() {
           <img src="/icons/icon-192.png" alt="" width="30" height="30" /> SocietySathi
         </Link>
         <div className="top-actions">
-          {installable && <button className="install-btn" onClick={installApp}>📲 Install app</button>}
+          {installable && <button className="install-btn" onClick={installApp}><Ic as={Download} /> Install app</button>}
           <Link to="/profile" className="desk-user" title="My profile">
             <span className="avatar">{initials(user.name)}</span>
             <span className="desk-user-text">
@@ -117,17 +119,17 @@ export default function Layout() {
       </header>
 
       <nav className="nav" aria-label="Main">
-        {links.map(([to, icon, label]) => (
+        {links.map(([to, Icon, label]) => (
           <NavLink key={to} to={to} end={to === '/admin'} className={({ isActive }) => (isActive ? 'tab active' : 'tab')}>
             <span className="tab-icon">
-              {icon}
+              <Icon size={20} strokeWidth={2} aria-hidden="true" />
               {to === '/notifications' && unread > 0 && <span className="badge">{unread}</span>}
             </span>
             <span className="tab-label">{label}</span>
           </NavLink>
         ))}
         <NavLink to="/profile" className={({ isActive }) => (isActive ? 'tab active desk-only' : 'tab desk-only')}>
-          <span className="tab-icon">👤</span><span className="tab-label">My profile</span>
+          <span className="tab-icon"><UserRound size={20} strokeWidth={2} aria-hidden="true" /></span><span className="tab-label">My profile</span>
         </NavLink>
       </nav>
 
@@ -135,13 +137,13 @@ export default function Layout() {
         {!online && <div className="offline-banner">You're offline. Showing the last loaded data; changes need a connection.</div>}
         {permission === 'default' && (
           <button className="alert-banner" onClick={askPermission}>
-            🔔 Turn on alerts{pushSupported() ? ', even when the app is closed' : ''}, so you know the moment your staff arrive
+            <Ic as={BellRing} /> Turn on alerts{pushSupported() ? ', even when the app is closed' : ''}, so you know the moment your staff arrive
           </button>
         )}
         {showIosTip && (
           <div className="alert-banner ios-tip">
-            📲 On iPhone: tap <b>Share</b> → <b>Add to Home Screen</b>, then open SocietySathi from there to get alerts.
-            <button className="link-dark" onClick={() => { localStorage.setItem('societysathi.iosTip', 'hidden'); setIosTipHidden(true) }}>✕</button>
+            <span><Ic as={Share} /> On iPhone: tap <b>Share</b> → <b>Add to Home Screen</b>, then open SocietySathi from there to get alerts.</span>
+            <button className="link-dark" onClick={() => { localStorage.setItem('societysathi.iosTip', 'hidden'); setIosTipHidden(true) }} aria-label="Hide"><Ic as={X} /></button>
           </div>
         )}
         <main className="content">
@@ -150,7 +152,7 @@ export default function Layout() {
       </div>
 
       {toast && (
-        <div className="toast" role="status" onClick={() => setToast(null)}>🔔 {toast.message}</div>
+        <div className="toast" role="status" onClick={() => setToast(null)}><Ic as={BellRing} /> {toast.message}</div>
       )}
     </div>
   )

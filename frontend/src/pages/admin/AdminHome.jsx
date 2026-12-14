@@ -1,3 +1,5 @@
+import { Phone } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api.js'
@@ -49,7 +51,7 @@ export default function AdminHome() {
               </div>
               <Pill status="REQUESTED">Pending</Pill>
             </div>
-            <a className="small" href={`tel:${u.phone}`}>📞 {u.phone}</a>
+            <a className="small" href={`tel:${u.phone}`}><Ic as={Phone} /> {u.phone}</a>
             <div className="row gap">
               <button className="danger small grow" onClick={() => confirm(`Reject ${u.name}? They won't be able to log in.`) && act(`/admin/users/${u.id}/disable`)}>Reject</button>
               <button className="primary small grow" onClick={() => act(`/admin/residents/${u.id}/approve`)}>Approve</button>

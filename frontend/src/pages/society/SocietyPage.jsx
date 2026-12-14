@@ -1,3 +1,5 @@
+import { CalendarDays, Dumbbell, Megaphone, Phone } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth.jsx'
 import { useApi } from '../../hooks.js'
@@ -8,10 +10,10 @@ import ClubTab from './ClubTab.jsx'
 import EventsTab from './EventsTab.jsx'
 
 const ALL_TABS = [
-  ['notices', '📢 Notices'],
-  ['contacts', '📞 Contacts'],
-  ['club', '🏊 Club'],
-  ['events', '🎉 Events'],
+  ['notices', 'Notices', Megaphone],
+  ['contacts', 'Contacts', Phone],
+  ['club', 'Club', Dumbbell],
+  ['events', 'Events', CalendarDays],
 ]
 
 /** One society's notice board, directory, clubhouse and events. Staff pick among the societies they work in. */
@@ -43,8 +45,8 @@ export default function SocietyPage() {
         </label>
       )}
       <div className="chips tabs">
-        {tabs.map(([k, label]) => (
-          <button key={k} className={`chip ${k === tab ? 'on' : ''}`} onClick={() => update('tab', k)}>{label}</button>
+        {tabs.map(([k, label, TabIcon]) => (
+          <button key={k} className={`chip ${k === tab ? 'on' : ''}`} onClick={() => update('tab', k)}><Ic as={TabIcon} /> {label}</button>
         ))}
       </div>
       <ErrorBox error={staffProfile.error} />

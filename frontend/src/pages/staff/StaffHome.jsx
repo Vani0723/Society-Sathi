@@ -1,3 +1,5 @@
+import { Phone } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
@@ -57,7 +59,7 @@ export default function StaffHome() {
               </div>
               <Pill status={e.type === 'REGULAR' ? 'ACTIVE' : 'REQUESTED'}>{e.type.toLowerCase().replace('_', '-')}</Pill>
             </div>
-            {e.residentPhone && <a className="small" href={`tel:${e.residentPhone}`}>📞 {e.residentPhone}</a>}
+            {e.residentPhone && <a className="small" href={`tel:${e.residentPhone}`}><Ic as={Phone} /> {e.residentPhone}</a>}
             <button className="secondary small" onClick={() => confirm('Stop working at this flat? The resident will be told.') && act(e.id, 'end')}>Stop working here</button>
           </li>
         ))}

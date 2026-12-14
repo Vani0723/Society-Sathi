@@ -1,8 +1,10 @@
+import { Check, Phone } from 'lucide-react'
+import { CatLabel, Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
-import { catLabel, fmtDate } from '../../format.js'
+import { fmtDate } from '../../format.js'
 
 export default function AdminStaff() {
   const { data, error, reload } = useApi('/admin/staff')
@@ -19,7 +21,7 @@ export default function AdminStaff() {
   return (
     <>
       <h2>Staff working in this society</h2>
-      <p className="small muted">Verify a cook, maid or worker after checking their ID. Residents see a ✔ Verified badge when they search.</p>
+      <p className="small muted">Verify a cook, maid or worker after checking their ID. Residents see a Verified badge when they search.</p>
       <div className="chips">
         {[['ALL', 'All'], ['UNVERIFIED', 'Not verified'], ['VERIFIED', 'Verified']].map(([k, l]) => (
           <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
@@ -33,12 +35,12 @@ export default function AdminStaff() {
             <div className="row between">
               <div>
                 <div className="title">{s.name}</div>
-                <div className="small muted">{catLabel(s.category)}{s.hometown && ` · from ${s.hometown}`}</div>
+                <div className="small muted"><CatLabel c={s.category} />{s.hometown && ` · from ${s.hometown}`}</div>
               </div>
-              {s.verified ? <span className="pill green">✔ Verified</span> : <span className="pill grey">Not verified</span>}
+              {s.verified ? <span className="pill green"><Ic as={Check} /> Verified</span> : <span className="pill grey">Not verified</span>}
             </div>
             <div className="small">
-              <a href={`tel:${s.phone}`}>📞 {s.phone}</a>
+              <a href={`tel:${s.phone}`}><Ic as={Phone} /> {s.phone}</a>
               {s.onLeave && <> · on leave till {fmtDate(s.leaveUntil)}</>}
               {s.verified && s.verifiedBy && <span className="muted"> · verified by {s.verifiedBy}</span>}
             </div>

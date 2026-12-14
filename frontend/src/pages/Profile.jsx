@@ -1,12 +1,13 @@
+import { Building2, Check, KeyRound, Lock, Pencil, Phone, Plus, Smartphone } from 'lucide-react'
+import { AmenityIcon, CatLabel, Ic } from '../components/icons.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { useApi } from '../hooks.js'
 import { Empty, ErrorBox, Pill } from '../components/ui.jsx'
-import { catLabel, fmtDate, isoDay, visitText, workWindow } from '../format.js'
+import { fmtDate, isoDay, visitText, workWindow } from '../format.js'
 import StaffProfile from './staff/StaffProfile.jsx'
-import { AMENITY_ICONS } from './society/ClubTab.jsx'
 
 const ROLE_LABEL = { RESIDENT: 'Resident', STAFF: 'Staff', SECURITY: 'Security guard', ADMIN: 'Society admin' }
 
@@ -32,9 +33,9 @@ export default function Profile() {
           <div className="title">{user.name}</div>
           <div className="small muted">{ROLE_LABEL[user.role]}{user.residentType && ` · ${user.residentType === 'OWNER' ? 'Owner' : 'Tenant'}`}</div>
           <div className="small muted">
-            📱 {user.phone}{user.alternatePhone && ` · ${user.alternatePhone}`}
+            <Ic as={Smartphone} /> {user.phone}{user.alternatePhone && ` · ${user.alternatePhone}`}
           </div>
-          {user.societyName && <div className="small muted">🏢 {user.societyName}{user.flatNumber && ` · Flat ${user.flatNumber}`}</div>}
+          {user.societyName && <div className="small muted"><Ic as={Building2} /> {user.societyName}{user.flatNumber && ` · Flat ${user.flatNumber}`}</div>}
           {user.createdAt && <div className="small muted">Member since {fmtDate(user.createdAt)}</div>}
         </div>
       </div>
@@ -75,7 +76,7 @@ function EditAccount() {
   return (
     <>
       <h2>Account</h2>
-      {!open ? <button className="secondary" onClick={() => setOpen(true)}>✏️ Edit my details</button> : (
+      {!open ? <button className="secondary" onClick={() => setOpen(true)}><Ic as={Pencil} /> Edit my details</button> : (
         <form className="card" onSubmit={save}>
           <label>Name<input value={form.name} onChange={set('name')} required maxLength={80} /></label>
           <label>Mobile number (login)<input value={user.phone} disabled /></label>
@@ -120,7 +121,7 @@ function ChangePassword() {
     } catch (err) { setError(err.message) }
   }
 
-  if (!open) return <button className="secondary" onClick={() => setOpen(true)}>🔑 Change password</button>
+  if (!open) return <button className="secondary" onClick={() => setOpen(true)}><Ic as={KeyRound} /> Change password</button>
   return (
     <form className="card" onSubmit={save}>
       <label>Current password<input type="password" value={form.currentPassword} onChange={set('currentPassword')} required autoComplete="current-password" /></label>
@@ -156,10 +157,10 @@ function MyStaff() {
             <div>
               <div className="title">{e.staff.name}</div>
               <div className="small muted">
-                {catLabel(e.staff.category)}{visitText(e) && ` · ${visitText(e)}`} · since {fmtDate(e.startDate)}
+                <CatLabel c={e.staff.category} />{visitText(e) && ` · ${visitText(e)}`} · since {fmtDate(e.startDate)}
                 {e.endDate && ` → ${fmtDate(e.endDate)}`}
               </div>
-              {e.staff.phone && <a className="small" href={`tel:${e.staff.phone}`}>📞 {e.staff.phone}</a>}
+              {e.staff.phone && <a className="small" href={`tel:${e.staff.phone}`}><Ic as={Phone} /> {e.staff.phone}</a>}
             </div>
             <Pill status={e.status}>{e.status === 'REQUESTED' ? 'Waiting for them to confirm' : undefined}</Pill>
           </li>
@@ -200,7 +201,7 @@ function AddExistingStaff({ onAdded }) {
     } catch (err) { setError(err.message) }
   }
 
-  if (!open) return <button className="secondary" onClick={() => setOpen(true)}>➕ Add staff who already works for me</button>
+  if (!open) return <button className="secondary" onClick={() => setOpen(true)}><Ic as={Plus} /> Add staff who already works for me</button>
   return (
     <div className="card">
       <div className="title">Add someone who already works for you</div>
@@ -211,8 +212,8 @@ function AddExistingStaff({ onAdded }) {
       </form>
       {found && (
         <form className="found" onSubmit={add}>
-          <div className="title">{found.name} {found.verified && <span className="verified">✔ Verified</span>}</div>
-          <div className="small muted">{catLabel(found.category)}{found.hometown && ` · from ${found.hometown}`}</div>
+          <div className="title">{found.name} {found.verified && <span className="verified"><Ic as={Check} /> Verified</span>}</div>
+          <div className="small muted"><CatLabel c={found.category} />{found.hometown && ` · from ${found.hometown}`}</div>
           <div className="row gap">
             <label className="grow">Working for me since<input type="date" max={isoDay()} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} required /></label>
             <label className="grow">Usually comes at<input type="time" min={workWindow(found.category)[0]} max={workWindow(found.category)[1]} step={900} value={form.visitTime} onChange={(e) => setForm({ ...form, visitTime: e.target.value })} /></label>
@@ -239,12 +240,12 @@ function MyClubAccess({ societyId }) {
       <div className="card">
         {membersOnly.map((a) => (
           <div key={a.id} className="row between access-row">
-            <span>{AMENITY_ICONS[a.type]} {a.name}</span>
+            <span className="with-ic"><AmenityIcon type={a.type} />{a.name}</span>
             {a.myAccess
-              ? <span className="pill green">✔ Member{a.myValidUntil ? ` till ${fmtDate(a.myValidUntil)}` : ''}</span>
+              ? <span className="pill green"><Ic as={Check} /> Member{a.myValidUntil ? ` till ${fmtDate(a.myValidUntil)}` : ''}</span>
               : a.myRequestPending
                 ? <span className="pill orange">⏳ Waiting for office</span>
-                : <Link className="pill grey" to="/society?tab=club">🔒 Not a member · I am →</Link>}
+                : <Link className="pill grey" to="/society?tab=club"><Ic as={Lock} /> Not a member · I am →</Link>}
           </div>
         ))}
         <Link className="small" to="/society?tab=club">See all facilities →</Link>

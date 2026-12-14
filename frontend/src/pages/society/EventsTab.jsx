@@ -1,3 +1,5 @@
+import { Clock, MapPin } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
@@ -25,7 +27,7 @@ export default function EventsTab({ sid, isAdmin }) {
               <div className="grow">
                 <div className="title">{e.title}</div>
                 <div className="small muted">
-                  🕒 {fmtTime(e.startTime)}{e.endTime && ` - ${fmtTime(e.endTime)}`}{e.location && ` · 📍 ${e.location}`}
+                  <Ic as={Clock} /> {fmtTime(e.startTime)}{e.endTime && ` - ${fmtTime(e.endTime)}`}{e.location && <> · <Ic as={MapPin} /> {e.location}</>}
                 </div>
                 {e.description && <div className="small event-desc">{e.description}</div>}
                 {isAdmin && (

@@ -1,22 +1,24 @@
+import { Check, LogIn, LogOut, ScanLine, TriangleAlert } from 'lucide-react'
+import { CatLabel, Ic } from '../../components/icons.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
 import QrScanner from '../../components/QrScanner.jsx'
-import { catLabel, duration, fmtTime } from '../../format.js'
+import { duration, fmtTime } from '../../format.js'
 
 /** The guard's main screen: search staff → mark IN; list of people inside → mark OUT. */
 function ScanResultCard({ r, onNext }) {
   const entry = r.action === 'ENTRY'
   return (
     <div className={`card scan-result ${entry ? 'in' : 'out'}`}>
-      <div className="scan-action">{entry ? '✅ ENTRY recorded' : '👋 EXIT recorded'}</div>
+      <div className="scan-action">{entry ? <><Ic as={LogIn} /> ENTRY recorded</> : <><Ic as={LogOut} /> EXIT recorded</>}</div>
       <div className="scan-name">{r.staff.name}</div>
-      <div>{catLabel(r.staff.category)} · {r.staff.phone}</div>
+      <div><CatLabel c={r.staff.category} /> · {r.staff.phone}</div>
       <div>
         {r.staff.verified
-          ? <span className="pill green">✔ ID verified{r.staff.verifiedBy ? ` by ${r.staff.verifiedBy}` : ''}</span>
-          : <span className="pill orange">⚠ ID not verified</span>}
+          ? <span className="pill green"><Ic as={Check} /> ID verified{r.staff.verifiedBy ? ` by ${r.staff.verifiedBy}` : ''}</span>
+          : <span className="pill orange"><Ic as={TriangleAlert} /> ID not verified</span>}
       </div>
       <div className="small">
         {entry ? `In at ${fmtTime(r.log.entryTime)}` : `In ${fmtTime(r.log.entryTime)} → out ${fmtTime(r.log.exitTime)} (${duration(r.log.entryTime, r.log.exitTime)})`}
@@ -46,7 +48,7 @@ export default function GateDesk() {
   const markIn = async (s) => {
     try {
       await api('/gate/entry', { method: 'POST', body: { staffId: s.id } })
-      setMsg(`✅ ${s.name} marked IN at ${fmtTime(new Date().toISOString())}`)
+      setMsg(`${s.name} marked IN at ${fmtTime(new Date().toISOString())}`)
       setError(null)
       setQ('')
       inside.reload()
@@ -56,7 +58,7 @@ export default function GateDesk() {
   const markOut = async (log) => {
     try {
       await api(`/gate/${log.id}/exit`, { method: 'POST' })
-      setMsg(`👋 ${log.staffName} marked OUT`)
+      setMsg(`${log.staffName} marked OUT`)
       setError(null)
       inside.reload()
     } catch (e) { setError(e.message) }
@@ -93,7 +95,7 @@ export default function GateDesk() {
       {result && <ScanResultCard r={result} onNext={() => { setResult(null); setScanning(true) }} />}
       {scanning
         ? <QrScanner onScan={submitCode} onClose={() => setScanning(false)} />
-        : <button className="primary scan-btn" onClick={() => { setResult(null); setError(null); setScanning(true) }}>📷 Scan QR</button>}
+        : <button className="primary scan-btn" onClick={() => { setResult(null); setError(null); setScanning(true) }}><Ic as={ScanLine} /> Scan QR</button>}
       <form className="row gap" onSubmit={(e) => { e.preventDefault(); submitCode(code) }}>
         <input className="grow code-input" inputMode="numeric" maxLength={6} placeholder="or type 6-digit code"
           value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
@@ -111,7 +113,7 @@ export default function GateDesk() {
           <li key={s.id} className="card row between">
             <div>
               <div className="title">{s.name}</div>
-              <div className="small muted">{catLabel(s.category)} · {s.phone}</div>
+              <div className="small muted"><CatLabel c={s.category} /> · {s.phone}</div>
             </div>
             {insideIds.has(s.id)
               ? <span className="pill green">Inside</span>
@@ -129,7 +131,7 @@ export default function GateDesk() {
           <li key={l.id} className="card row between">
             <div>
               <div className="title">{l.staffName}</div>
-              <div className="small muted">{catLabel(l.category)} · in at {fmtTime(l.entryTime)} ({duration(l.entryTime, new Date().toISOString())})</div>
+              <div className="small muted"><CatLabel c={l.category} /> · in at {fmtTime(l.entryTime)} ({duration(l.entryTime, new Date().toISOString())})</div>
             </div>
             <button className="danger big-btn" onClick={() => markOut(l)}>OUT</button>
           </li>

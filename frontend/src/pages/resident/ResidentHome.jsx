@@ -1,8 +1,10 @@
+import { Phone } from 'lucide-react'
+import { CatLabel, Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox, Pill } from '../../components/ui.jsx'
-import { catLabel, duration, fmtDate, fmtTime, visitText } from '../../format.js'
+import { duration, fmtDate, fmtTime, visitText } from '../../format.js'
 
 export default function ResidentHome() {
   const { data, error, loading } = useApi('/resident/my-staff', { pollMs: 60000, live: ['notification'] })
@@ -25,7 +27,7 @@ export default function ResidentHome() {
             <div className="row between">
               <div>
                 <div className="title">{e.staff.name}</div>
-                <div className="small muted">{catLabel(e.staff.category)} · {visitText(e) || 'no timing set'}</div>
+                <div className="small muted"><CatLabel c={e.staff.category} /> · {visitText(e) || 'no timing set'}</div>
               </div>
               <Pill status={status} />
             </div>
@@ -38,7 +40,7 @@ export default function ResidentHome() {
               {status === 'NOT_ARRIVED' && 'Not entered the gate yet today.'}
             </div>
             <div className="row gap">
-              {e.staff.phone && <a className="secondary small btn" href={`tel:${e.staff.phone}`}>📞 Call</a>}
+              {e.staff.phone && <a className="secondary small btn" href={`tel:${e.staff.phone}`}><Ic as={Phone} /> Call</a>}
               <button className="secondary small" onClick={() => setOpenStaff(openStaff === e.staff.id ? null : e.staff.id)}>
                 {openStaff === e.staff.id ? 'Hide' : 'Attendance (30 days)'}
               </button>

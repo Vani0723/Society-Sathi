@@ -1,3 +1,5 @@
+import { Pin } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
@@ -30,7 +32,7 @@ export default function NoticesTab({ sid, isAdmin }) {
             <li key={n.id} className={`card notice ${n.pinned ? 'pinned' : ''} ${n.category === 'URGENT' ? 'urgent' : ''}`}>
               <div className="row between">
                 <span className={`pill ${color}`}>{label}</span>
-                <span className="small muted">{n.pinned && '📌 '}{fmtDateTime(n.createdAt)}</span>
+                <span className="small muted">{n.pinned && <><Ic as={Pin} className="pin" /> </>}{fmtDateTime(n.createdAt)}</span>
               </div>
               <div className="title">{n.title}</div>
               <div className="notice-body">{n.body}</div>
@@ -41,7 +43,7 @@ export default function NoticesTab({ sid, isAdmin }) {
               {isAdmin && (
                 <div className="row gap">
                   <button className="secondary small" onClick={() => act(() => api(`/societies/${sid}/notices/${n.id}/pin`, { method: 'PUT', body: { pinned: !n.pinned } }))}>
-                    {n.pinned ? 'Unpin' : '📌 Pin'}
+                    {n.pinned ? 'Unpin' : <><Ic as={Pin} /> Pin</>}
                   </button>
                   <button className="danger small" onClick={() => confirm('Delete this notice?') && act(() => api(`/societies/${sid}/notices/${n.id}`, { method: 'DELETE' }))}>Delete</button>
                 </div>

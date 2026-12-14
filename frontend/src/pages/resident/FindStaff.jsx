@@ -1,3 +1,5 @@
+import { Check, ListChecks, TriangleAlert, X } from 'lucide-react'
+import { CAT_ICONS, CatLabel, Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api.js'
@@ -5,7 +7,7 @@ import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
 import { Capacity, FreeSlots, Rates, WeekStrip } from '../../components/StaffFields.jsx'
 import {
-  CATEGORIES, STATUS_COLOR, WEEKDAY_SHORT, catLabel, fmtClock, fmtDate, fmtWeekday, isoDay, isRepair, money, statusText,
+  CATEGORIES, STATUS_COLOR, WEEKDAY_SHORT, fmtClock, fmtDate, fmtWeekday, isoDay, isRepair, money, statusText,
   workWindow, workingDaysBetween,
 } from '../../format.js'
 import { initials } from '../Profile.jsx'
@@ -31,7 +33,7 @@ export default function FindStaff() {
       <div className="filters card">
         <div className="chips">
           {Object.entries(CATEGORIES).map(([k, v]) => (
-            <button key={k} className={`chip ${k === category ? 'on' : ''}`} onClick={() => update('category', k)}>{v.icon} {v.label}</button>
+            <button key={k} className={`chip ${k === category ? 'on' : ''}`} onClick={() => update('category', k)}><Ic as={CAT_ICONS[k]} /> {v.label}</button>
           ))}
         </div>
         <div className="row gap wrap">
@@ -54,9 +56,9 @@ export default function FindStaff() {
             <div className="staff-top">
               <span className="avatar mid">{initials(s.name)}</span>
               <div className="grow">
-                <div className="title">{s.name} {s.verified && <span className="verified" title={`ID verified by ${s.verifiedBy}`}>✔ Verified</span>}</div>
+                <div className="title">{s.name} {s.verified && <span className="verified" title={`ID verified by ${s.verifiedBy}`}><Ic as={Check} /> Verified</span>}</div>
                 <div className="small muted">
-                  {catLabel(s.category)}{s.experienceYears != null && ` · ${s.experienceYears} yrs`}{s.hometown && ` · ${s.hometown}`}
+                  <CatLabel c={s.category} />{s.experienceYears != null && ` · ${s.experienceYears} yrs`}{s.hometown && ` · ${s.hometown}`}
                 </div>
               </div>
             </div>
@@ -74,7 +76,7 @@ export default function FindStaff() {
             {s.workingDays.length < 7 && (
               <div className="small muted">Weekly off: {Object.keys(WEEKDAY_SHORT).filter((d) => !s.workingDays.includes(d)).map((d) => WEEKDAY_SHORT[d]).join(', ')}</div>
             )}
-            {s.skills && <div className="small">🧾 {s.skills}</div>}
+            {s.skills && <div className="small with-ic"><Ic as={ListChecks} />{s.skills}</div>}
             <div className="small muted">Works in: {s.societies.map((x) => x.name).join(', ') || '—'}</div>
 
             <button className="primary" onClick={() => setBooking(s)}>Request {s.name.split(' ')[0]}</button>
@@ -128,7 +130,7 @@ function BookingSheet({ staff, date, onClose, onDone }) {
       <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="row between">
           <h3>Request {staff.name}</h3>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Ic as={X} /></button>
         </div>
         <Rates staff={staff} highlight={form.type} />
         <FreeSlots slots={staff.freeSlots} />
@@ -154,14 +156,14 @@ function BookingSheet({ staff, date, onClose, onDone }) {
         </div>
 
         {startStatus && startStatus !== 'AVAILABLE' && (
-          <div className="warn">⚠ {staff.name.split(' ')[0]} is {startStatus === 'OFF_DAY' ? `off on ${fmtWeekday(form.startDate)}` : startStatus === 'ON_LEAVE' ? 'on leave that day' : 'fully booked'}. You can still ask.</div>
+          <div className="warn"><Ic as={TriangleAlert} /> {staff.name.split(' ')[0]} is {startStatus === 'OFF_DAY' ? `off on ${fmtWeekday(form.startDate)}` : startStatus === 'ON_LEAVE' ? 'on leave that day' : 'fully booked'}. You can still ask.</div>
         )}
 
         {flatsFull && form.type === 'ONE_TIME' && !repair && (
           <div className="small muted">{staff.name.split(' ')[0]} already works for {staff.maxFlats} flats (their limit), so only one-time visits are possible.</div>
         )}
         {form.type === 'ONE_TIME' && jobsFull && form.startDate === date && (
-          <div className="warn">⚠ {staff.name.split(' ')[0]} already has {staff.maxJobsPerDay} job{staff.maxJobsPerDay === 1 ? '' : 's'} on {fmtWeekday(date)}, their limit. Pick another day.</div>
+          <div className="warn"><Ic as={TriangleAlert} /> {staff.name.split(' ')[0]} already has {staff.maxJobsPerDay} job{staff.maxJobsPerDay === 1 ? '' : 's'} on {fmtWeekday(date)}, their limit. Pick another day.</div>
         )}
 
         <Estimate staff={staff} form={form} />

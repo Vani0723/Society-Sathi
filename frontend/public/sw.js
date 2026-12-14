@@ -1,5 +1,5 @@
 /* SocietySathi service worker: offline app shell, push notifications, notification taps. */
-const CACHE = 'societysathi-v2'
+const CACHE = 'societysathi-v3'
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/badge-96.png']
 
 self.addEventListener('install', (event) => {

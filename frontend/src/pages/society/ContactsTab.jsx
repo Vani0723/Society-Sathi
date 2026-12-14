@@ -1,3 +1,5 @@
+import { Building2, Contact, MapPin, Phone, ShieldCheck, Siren, Users, Wrench, X } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api.js'
@@ -5,12 +7,12 @@ import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
 
 const GROUPS = [
-  ['OFFICE', '🏢 Society office'],
-  ['COMMITTEE', '👥 Committee'],
-  ['SECURITY', '🛡️ Security'],
-  ['MAINTENANCE', '🔧 Maintenance'],
-  ['EMERGENCY', '🚑 Emergency'],
-  ['OTHER', '📇 Other'],
+  ['OFFICE', 'Society office', Building2],
+  ['COMMITTEE', 'Committee', Users],
+  ['SECURITY', 'Security', ShieldCheck],
+  ['MAINTENANCE', 'Maintenance', Wrench],
+  ['EMERGENCY', 'Emergency', Siren],
+  ['OTHER', 'Other', Contact],
 ]
 
 export default function ContactsTab({ sid, isAdmin }) {
@@ -26,15 +28,15 @@ export default function ContactsTab({ sid, isAdmin }) {
   return (
     <>
       <ErrorBox error={err} />
-      {data.society.address && <p className="small muted">📍 {data.society.name}, {data.society.address}{data.society.city && `, ${data.society.city}`}</p>}
+      {data.society.address && <p className="small muted"><Ic as={MapPin} /> {data.society.name}, {data.society.address}{data.society.city && `, ${data.society.city}`}</p>}
 
-      {GROUPS.map(([cat, label]) => {
+      {GROUPS.map(([cat, label, GroupIcon]) => {
         const list = data.contacts.filter((c) => c.category === cat)
         const guards = cat === 'SECURITY' ? data.securityTeam : []
         if (!list.length && !guards.length) return null
         return (
           <section key={cat}>
-            <h3 className="group-title">{label}</h3>
+            <h3 className="group-title with-ic"><Ic as={GroupIcon} />{label}</h3>
             <ul className="list">
               {list.map((c) => (
                 <li key={c.id} className="card contact">
@@ -42,8 +44,8 @@ export default function ContactsTab({ sid, isAdmin }) {
                     <div className="title">{c.name}</div>
                     <div className="small muted">{[c.title, c.hours].filter(Boolean).join(' · ')}</div>
                   </div>
-                  <a className="call-btn" href={`tel:${c.phone}`} aria-label={`Call ${c.name}`}>📞 {c.phone}</a>
-                  {isAdmin && <button className="icon-btn" title="Remove" onClick={() => remove(c)}>✕</button>}
+                  <a className="call-btn" href={`tel:${c.phone}`} aria-label={`Call ${c.name}`}><Ic as={Phone} /> {c.phone}</a>
+                  {isAdmin && <button className="icon-btn" title="Remove" onClick={() => remove(c)}><Ic as={X} /></button>}
                 </li>
               ))}
               {guards.map((g) => (
@@ -52,7 +54,7 @@ export default function ContactsTab({ sid, isAdmin }) {
                     <div className="title">{g.name}</div>
                     <div className="small muted">Security guard</div>
                   </div>
-                  <a className="call-btn" href={`tel:${g.phone}`}>📞 {g.phone}</a>
+                  <a className="call-btn" href={`tel:${g.phone}`}><Ic as={Phone} /> {g.phone}</a>
                 </li>
               ))}
             </ul>

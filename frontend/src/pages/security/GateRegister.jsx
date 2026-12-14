@@ -1,7 +1,8 @@
+import { CatLabel } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
-import { catLabel, duration, fmtTime, isoDay } from '../../format.js'
+import { duration, fmtTime, isoDay } from '../../format.js'
 
 /** Day-wise digital register: replaces the paper entry book. */
 export default function GateRegister() {
@@ -22,7 +23,7 @@ export default function GateRegister() {
             <tbody>
               {data.map((l) => (
                 <tr key={l.id}>
-                  <td>{l.staffName}<div className="small muted">{catLabel(l.category)}</div></td>
+                  <td>{l.staffName}<div className="small muted"><CatLabel c={l.category} /></div></td>
                   <td>{fmtTime(l.entryTime)}</td>
                   <td>{l.exitTime ? fmtTime(l.exitTime) : <span className="pill green">inside</span>}</td>
                   <td className="small">{duration(l.entryTime, l.exitTime)}</td>

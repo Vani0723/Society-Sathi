@@ -1,3 +1,4 @@
+import { DoorOpen, Megaphone, Search, TreePalm } from 'lucide-react'
 /** Split screen for login / sign-up: welcome panel on wide screens, compact header on phones. */
 export default function AuthShell({ title, subtitle, children }) {
   return (
@@ -9,10 +10,10 @@ export default function AuthShell({ title, subtitle, children }) {
         </div>
         <h2 className="hero-title">Your society's cooks, maids & repair help, <em>in one place.</em></h2>
         <ul className="hero-points">
-          <li><span>🔍</span><div><b>Find help for any day</b><br />See who's free, their monthly, daily and per-visit rates.</div></li>
-          <li><span>🚪</span><div><b>Know when they arrive</b><br />The guard scans a QR pass, and you get an alert instantly.</div></li>
-          <li><span>🏖️</span><div><b>Plan for holidays</b><br />Staff mark leave early, so you can book a replacement in time.</div></li>
-          <li><span>📢</span><div><b>Society notices, contacts & clubhouse</b><br />Everything from the office, in your pocket.</div></li>
+          <li><span><Search size={20} /></span><div><b>Find help for any day</b><br />See who's free, their monthly, daily and per-visit rates.</div></li>
+          <li><span><DoorOpen size={20} /></span><div><b>Know when they arrive</b><br />The guard scans a QR pass, and you get an alert instantly.</div></li>
+          <li><span><TreePalm size={20} /></span><div><b>Plan for holidays</b><br />Staff mark leave early, so you can book a replacement in time.</div></li>
+          <li><span><Megaphone size={20} /></span><div><b>Society notices, contacts & clubhouse</b><br />Everything from the office, in your pocket.</div></li>
         </ul>
       </aside>
       <main className="auth-main">

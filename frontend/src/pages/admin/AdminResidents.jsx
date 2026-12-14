@@ -1,3 +1,5 @@
+import { BadgeCheck, CircleCheck, Copy, KeyRound, X } from 'lucide-react'
+import { Ic } from '../../components/icons.jsx'
 import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
@@ -45,8 +47,8 @@ export default function AdminResidents() {
           <li key={u.id} className="card row between">
             <div className="grow">
               <div className="title">{u.flatNumber} · {u.name}</div>
-              <div className="small muted">{u.phone}{u.email && ` · ${u.email}`}{u.email && u.emailVerified && ' ✔'}</div>
-              {u.mustChangePassword && <div className="small muted">🔑 Hasn't set their own password yet</div>}
+              <div className="small muted">{u.phone}{u.email && ` · ${u.email}`}{u.email && u.emailVerified && <> <Ic as={BadgeCheck} className="ok" /></>}</div>
+              {u.mustChangePassword && <div className="small muted"><Ic as={KeyRound} /> Hasn't set their own password yet</div>}
             </div>
             <div className="col-end">
               <AccountPill status={u.status} />
@@ -103,8 +105,8 @@ function Credentials({ c, onClose }) {
   return (
     <div className={`card ${c.smsSent ? 'success-card' : 'demo-card'}`}>
       <div className="row between">
-        <div className="title">{c.smsSent ? `✅ SMS sent to ${c.user.phone}` : `Account ready for ${c.user.name}`}</div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+        <div className="title">{c.smsSent ? <><Ic as={CircleCheck} className="ok" /> SMS sent to {c.user.phone}</> : `Account ready for ${c.user.name}`}</div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close"><Ic as={X} /></button>
       </div>
       {c.smsSent ? (
         <p className="small">{c.user.name} (flat {c.user.flatNumber}) got their login details by SMS. The temporary password works until {fmtDate(c.validUntil)}.</p>
@@ -116,7 +118,7 @@ function Credentials({ c, onClose }) {
             <span className="muted">Temporary password</span><b className="demo-code">{c.demoPassword}</b>
             <span className="muted">Valid until</span><span>{fmtDate(c.validUntil)}</span>
           </div>
-          <button className="secondary small" onClick={copy}>📋 Copy the SMS text</button>
+          <button className="secondary small" onClick={copy}><Ic as={Copy} /> Copy the SMS text</button>
         </>
       )}
     </div>

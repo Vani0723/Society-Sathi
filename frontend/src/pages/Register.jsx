@@ -88,7 +88,7 @@ export default function Register() {
           <>
             <label>Work type
               <select value={form.category} onChange={set('category')}>
-                {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
+                {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
             </label>
             <label>Skills<input value={form.skills} onChange={set('skills')} placeholder="e.g. North Indian, rotis, tiffin" /></label>

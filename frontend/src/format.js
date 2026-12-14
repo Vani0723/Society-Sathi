@@ -1,13 +1,13 @@
 export const CATEGORIES = {
-  COOK: { label: 'Cook', icon: '🍳' },
-  MAID: { label: 'Maid', icon: '🧹' },
-  ELECTRICIAN: { label: 'Electrician', icon: '💡' },
-  PLUMBER: { label: 'Plumber', icon: '🔧' },
-  CARPENTER: { label: 'Carpenter', icon: '🪚' },
-  OTHER_REPAIR: { label: 'Other repair', icon: '🛠️' },
+  COOK: { label: 'Cook' },
+  MAID: { label: 'Maid' },
+  ELECTRICIAN: { label: 'Electrician' },
+  PLUMBER: { label: 'Plumber' },
+  CARPENTER: { label: 'Carpenter' },
+  OTHER_REPAIR: { label: 'Other repair' },
 }
 
-export const catLabel = (c) => `${CATEGORIES[c]?.icon ?? ''} ${CATEGORIES[c]?.label ?? c}`
+export const catLabel = (c) => CATEGORIES[c]?.label ?? c
 
 export const fmtTime = (iso) =>
   iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '—'
@@ -39,7 +39,7 @@ export const duration = (from, to) => {
 
 export const WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 export const WEEKDAY_SHORT = { MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun' }
-export const SLOTS = { MORNING: '🌅 Morning', AFTERNOON: '☀️ Afternoon', EVENING: '🌆 Evening' }
+export const SLOTS = { MORNING: 'Morning', AFTERNOON: 'Afternoon', EVENING: 'Evening' }
 
 /** JS getDay() (0 = Sunday) → Java DayOfWeek name. */
 export const dayName = (date) => WEEKDAYS[(new Date(date).getDay() + 6) % 7]
