@@ -31,7 +31,14 @@ export function AuthProvider({ children }) {
     user,
     loading,
     login: async (phone, password) => acceptAuth(await api('/auth/login', { method: 'POST', body: { phone, password } })),
-    register: async (form) => acceptAuth(await api('/auth/register', { method: 'POST', body: form })),
+    /** Staff are logged in straight away; residents get back { verification } and confirm their email first. */
+    register: async (form) => {
+      const res = await api('/auth/register', { method: 'POST', body: form })
+      if (res.token) acceptAuth(res)
+      return res
+    },
+    /** For responses that carry a token: email verified, password reset. */
+    acceptAuth,
     refresh: async () => setUser(await api('/auth/me')),
     logout: async () => {
       await disablePush() // needs the token, so before clearing it

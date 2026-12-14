@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.List;
@@ -47,6 +48,18 @@ public class EngagementService {
                 EnumSet.of(EngagementStatus.REQUESTED, EngagementStatus.ACTIVE))) {
             throw ApiException.conflict("You already have a pending or active booking with this person");
         }
+        if (!existing && req.visitTime() == null) {
+            throw ApiException.badRequest("Please choose what time they should come");
+        }
+        checkTime(staff, req.visitTime());
+        checkTime(staff, req.secondVisitTime());
+        if (req.type() == EngagementType.ONE_TIME && req.secondVisitTime() != null) {
+            throw ApiException.badRequest("A one-time job has one visit time");
+        }
+        if (!existing) {
+            // Someone who already works for the resident is confirmed even when "full": they are already counted in real life.
+            ensureRoom(staff, req.type(), req.startDate(), req.endDate(), false);
+        }
         Engagement e = new Engagement();
         e.setResident(resident);
         e.setStaff(staff);
@@ -55,6 +68,8 @@ public class EngagementService {
         e.setEndDate(req.endDate());
         e.setTiming(req.timing());
         e.setNote(req.note());
+        e.setVisitTime(req.visitTime());
+        e.setSecondVisitTime(req.secondVisitTime());
         engagements.save(e);
 
         if (existing) {
@@ -66,8 +81,7 @@ public class EngagementService {
         } else {
             notifications.notify(staff.getUser(), "New %s work request from %s, flat %s, %s (from %s%s). Open the app to accept."
                     .formatted(req.type().name().toLowerCase().replace('_', '-'), resident.getName(), resident.getFlatNumber(),
-                            resident.getSociety().getName(), DAY.format(req.startDate()),
-                            req.timing() == null || req.timing().isBlank() ? "" : ", " + req.timing()));
+                            resident.getSociety().getName(), DAY.format(req.startDate()), when(e)));
         }
         return mapper.engagement(e);
     }
@@ -91,6 +105,10 @@ public class EngagementService {
         }
         if (e.getStatus() != EngagementStatus.REQUESTED) {
             throw ApiException.conflict("This request was already " + e.getStatus().name().toLowerCase());
+        }
+        boolean alreadyWorking = e.getNote() != null && e.getNote().endsWith("Already working here");
+        if (accept && !alreadyWorking) {
+            ensureRoom(e.getStaff(), e.getType(), e.getStartDate(), e.getEndDate(), true);
         }
         e.setStatus(accept ? EngagementStatus.ACTIVE : EngagementStatus.REJECTED);
         notifications.notify(e.getResident(), accept
@@ -119,6 +137,43 @@ public class EngagementService {
         notifications.notify(other, "%s ended the work arrangement (%s, flat %s)."
                 .formatted(u.getName(), DtoMapper.label(e.getStaff().getCategory()), e.getResident().getFlatNumber()));
         return mapper.engagement(e);
+    }
+
+    /** Visits must be within the hours the category may work (cooks/maids 7 AM, repairs 9 AM, until 9 PM). */
+    private static void checkTime(StaffProfile staff, LocalTime t) {
+        if (t != null && !WorkHours.allows(staff.getCategory(), t)) {
+            throw ApiException.badRequest(WorkHours.describe(staff.getCategory()) + ". Please pick a time in between.");
+        }
+    }
+
+    /** The staff member's own limits: how many flats at once, and how many one-time jobs a day. */
+    private void ensureRoom(StaffProfile staff, EngagementType type, LocalDate start, LocalDate end, boolean forStaff) {
+        List<Engagement> active = engagements.findByStaffAndStatus(staff, EngagementStatus.ACTIVE);
+        String name = staff.getUser().getName();
+        if (type == EngagementType.ONE_TIME) {
+            if (DtoMapper.peakJobs(active, start, end == null ? start : end) >= staff.jobLimit()) {
+                throw ApiException.conflict(forStaff
+                        ? "You already have %d job%s that day, your limit. Raise it under My profile → Work profile, or decline."
+                                .formatted(staff.jobLimit(), staff.jobLimit() == 1 ? "" : "s")
+                        : "%s is fully booked on %s (takes %d job%s a day). Try another day or someone else."
+                                .formatted(name, DAY.format(start), staff.jobLimit(), staff.jobLimit() == 1 ? "" : "s"));
+            }
+        } else if (DtoMapper.peakFlats(active, start, end) >= staff.flatLimit()) {
+            throw ApiException.conflict(forStaff
+                    ? "You already work for %d flats, your limit. Raise it under My profile → Work profile, or decline."
+                            .formatted(staff.flatLimit())
+                    : "%s already works for %d flats, the most they take. Try someone else, or a one-time visit."
+                            .formatted(name, staff.flatLimit()));
+        }
+    }
+
+    /** ", 8:00 AM" or ", 8:00 AM & 7:00 PM", or the old free-text timing. */
+    private static String when(Engagement e) {
+        if (e.getVisitTime() != null) {
+            return ", " + WorkHours.time(e.getVisitTime())
+                    + (e.getSecondVisitTime() == null ? "" : " & " + WorkHours.time(e.getSecondVisitTime()));
+        }
+        return e.getTiming() == null || e.getTiming().isBlank() ? "" : ", " + e.getTiming();
     }
 
     private Engagement find(Long id) {

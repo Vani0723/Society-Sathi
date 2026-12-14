@@ -445,3 +445,16 @@ a.pill { text-decoration: none; }
 .warn-text { color: var(--orange); }
 .file-btn { cursor: pointer; display: inline-flex; flex-direction: row; color: var(--text); font-weight: 500; }
 .src { margin-left: 0; margin-top: .2rem; display: inline-block; }
+
+/* sign-up codes, temporary passwords, staff capacity */
+.demo-code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 1.05em; letter-spacing: .08em; background: #fff; padding: .05rem .4rem; border-radius: 6px; border: 1px solid #f3d38b; }
+.code-input { font-size: 1.4rem; letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; }
+.cred-grid { display: grid; grid-template-columns: auto 1fr; gap: .35rem .9rem; align-items: center; font-size: .95rem; }
+.success-card { border-color: #abefc6; background: #f6fef9; }
+.demo-card { border-color: #fde68a; }
+.capacity { display: flex; flex-wrap: wrap; gap: .3rem .8rem; color: var(--muted); }
+.capacity .full { color: var(--red); font-weight: 600; }
+.rate-inputs.two { grid-template-columns: repeat(2, 1fr); }
+.segmented button:disabled { opacity: .4; cursor: not-allowed; }
+.link-inline:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+small.error, div.small.error { background: none; padding: 0; margin: 0; }

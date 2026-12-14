@@ -40,16 +40,50 @@ public final class Dtos {
             @Min(0) Integer dailyRate,
             @Min(0) Integer perVisitRate,
             List<DayOfWeek> workingDays,
-            List<TimeSlot> freeSlots) {
+            List<TimeSlot> freeSlots,
+            // resident: codes are emailed here
+            @Email(message = "doesn't look like an email address") @Size(max = 120) String email,
+            // staff: how much work they take
+            @Min(1) @Max(50) Integer maxFlats,
+            @Min(1) @Max(20) Integer maxJobsPerDay) {
     }
 
     public record UserDto(Long id, String name, String phone, Role role,
                           Long societyId, String societyName, String flatNumber, Long staffProfileId,
                           AccountStatus status, LocalDateTime createdAt,
-                          String alternatePhone, ResidentType residentType) {
+                          String alternatePhone, ResidentType residentType,
+                          String email, boolean emailVerified, boolean mustChangePassword) {
     }
 
-    public record AuthResponse(String token, UserDto user) {
+    /** token is null while the email still has to be verified; then verification says where the code went. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record AuthResponse(String token, UserDto user, Verification verification) {
+        public AuthResponse(String token, UserDto user) {
+            this(token, user, null);
+        }
+    }
+
+    /** demoCode is only filled when the server has no email service (demo mode). */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record Verification(String phone, String emailMasked, String demoCode, int resendInSeconds) {
+    }
+
+    public record PhoneRequest(@NotBlank @Pattern(regexp = "\\d{10}", message = "must be a 10-digit mobile number") String phone) {
+    }
+
+    public record VerifyCodeRequest(@NotBlank String phone, @NotBlank @Size(max = 10) String code) {
+    }
+
+    public record ResetPasswordRequest(@NotBlank String phone, @NotBlank @Size(max = 10) String code,
+                                       @NotBlank @Size(min = 6, max = 100) String newPassword) {
+    }
+
+    /** First login with a temporary password. */
+    public record SetPasswordRequest(@NotBlank @Size(min = 6, max = 100) String newPassword) {
+    }
+
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record ForgotPasswordResult(String message, String emailMasked, String demoCode, Integer resendInSeconds) {
     }
 
     // ---------- societies ----------
@@ -66,7 +100,11 @@ public final class Dtos {
                            boolean verified, String verifiedBy,
                            Integer dailyRate, Integer perVisitRate,
                            List<DayOfWeek> workingDays, List<TimeSlot> freeSlots,
-                           DayStatus statusOnDate, List<DayAvailability> nextDays) {
+                           DayStatus statusOnDate, List<DayAvailability> nextDays,
+                           // capacity, on the searched date: regular flats and one-time jobs
+                           int maxFlats, int flatsTaken, int maxJobsPerDay, int jobsOnDate,
+                           // when they may be booked (7 AM / 9 AM to 9 PM)
+                           java.time.LocalTime workStart, java.time.LocalTime workEnd) {
     }
 
     /** Availability of a staff member on one date. */
@@ -87,7 +125,9 @@ public final class Dtos {
             @Min(0) Integer dailyRate,
             @Min(0) Integer perVisitRate,
             List<DayOfWeek> workingDays,
-            List<TimeSlot> freeSlots) {
+            List<TimeSlot> freeSlots,
+            @Min(1) @Max(50) Integer maxFlats,
+            @Min(1) @Max(20) Integer maxJobsPerDay) {
     }
 
     public record LeaveRequest(@NotNull LocalDate fromDate, @NotNull LocalDate toDate, @Size(max = 200) String reason) {
@@ -105,14 +145,16 @@ public final class Dtos {
     public record EngagementRequest(@NotNull Long staffId, @NotNull EngagementType type,
                                     @NotNull LocalDate startDate, LocalDate endDate,
                                     @Size(max = 100) String timing, @Size(max = 1000) String note,
-                                    Boolean alreadyWorking) {
+                                    Boolean alreadyWorking,
+                                    java.time.LocalTime visitTime, java.time.LocalTime secondVisitTime) {
     }
 
     public record EngagementDto(Long id, EngagementType type, EngagementStatus status,
                                 LocalDate startDate, LocalDate endDate, String timing, String note,
                                 Long residentId, String residentName, String residentPhone,
                                 String flatNumber, String societyName, StaffDto staff,
-                                LocalDateTime createdAt) {
+                                LocalDateTime createdAt,
+                                java.time.LocalTime visitTime, java.time.LocalTime secondVisitTime) {
     }
 
     // ---------- gate ----------
@@ -134,7 +176,8 @@ public final class Dtos {
     public enum ScanAction { ENTRY, EXIT }
 
     /** Result of scanning a gate pass: what was recorded and who it was, so the guard can match the face. */
-    public record ScanResult(ScanAction action, GateLogDto log, StaffDto staff) {
+    /** warning: e.g. arriving outside the hours staff may work. */
+    public record ScanResult(ScanAction action, GateLogDto log, StaffDto staff, String warning) {
     }
 
     /** What a resident sees on the home screen for each of their staff today. */
@@ -150,6 +193,19 @@ public final class Dtos {
             @NotBlank @Size(max = 80) String name,
             @NotBlank @Pattern(regexp = "\\d{10}", message = "must be a 10-digit mobile number") String phone,
             @NotBlank @Size(min = 6, max = 100) String password) {
+    }
+
+    /** Admin adds a new resident; a temporary password goes to them by SMS. */
+    public record CreateResidentRequest(
+            @NotBlank @Size(max = 80) String name,
+            @NotBlank @Pattern(regexp = "\\d{10}", message = "must be a 10-digit mobile number") String phone,
+            @NotBlank @Size(max = 20) String flatNumber,
+            @Email(message = "doesn't look like an email address") @Size(max = 120) String email) {
+    }
+
+    /** demoPassword and smsText are only filled when SMS isn't set up, so the admin can pass them on. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record ResidentCredentials(UserDto user, boolean smsSent, String demoPassword, String smsText, LocalDateTime validUntil) {
     }
 
     public record AdminSummary(String societyName, long pendingResidents, long residents, long guards,
@@ -297,6 +353,7 @@ public final class Dtos {
     public record PushUnsubscribeRequest(@NotBlank @Size(max = 700) String endpoint) {
     }
 
-    public record ApiError(String message) {
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record ApiError(String message, String code) {
     }
 }

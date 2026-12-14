@@ -75,8 +75,14 @@ public class GateService {
                 .orElseThrow(() -> ApiException.notFound("Staff"));
         var open = gateLogs.findFirstByStaffAndSocietyAndExitTimeIsNull(staff, society);
         GateLog log = open.isPresent() ? recordExit(open.get()) : recordEntry(guard, society, staff, "QR scan");
+        String warning = null;
+        java.time.LocalTime now = java.time.LocalTime.now();
+        if (open.isEmpty() && !WorkHours.allows(staff.getCategory(), now)) {
+            // Entry is still recorded (the guard decides), but they are told it's outside working hours.
+            warning = "Outside working hours: " + WorkHours.describe(staff.getCategory()) + ".";
+        }
         return new ScanResult(open.isPresent() ? ScanAction.EXIT : ScanAction.ENTRY,
-                mapper.gateLog(log), mapper.staff(staff, true));
+                mapper.gateLog(log), mapper.staff(staff, true), warning);
     }
 
     private GateLog recordEntry(User guard, Society society, StaffProfile staff, String note) {

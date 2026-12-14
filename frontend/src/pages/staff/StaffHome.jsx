@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox, Pill } from '../../components/ui.jsx'
-import { fmtDate, fmtDateTime, fmtTime, isoDay } from '../../format.js'
+import { fmtDate, fmtDateTime, fmtTime, isoDay, visitText } from '../../format.js'
 
 export default function StaffHome() {
   const jobs = useApi('/engagements/mine', { pollMs: 60000, live: ['notification'] })
@@ -34,7 +34,7 @@ export default function StaffHome() {
             <div className="small muted">{e.societyName}</div>
             <div className="small">
               <b>{e.type.toLowerCase().replace('_', '-')}</b> · {fmtDate(e.startDate)} → {e.endDate ? fmtDate(e.endDate) : 'ongoing'}
-              {e.timing && ` · ${e.timing}`}
+              {visitText(e) && ` · ${visitText(e)}`}
             </div>
             {e.note && <div className="small note">“{e.note}”</div>}
             <div className="row gap">
@@ -53,7 +53,7 @@ export default function StaffHome() {
             <div className="row between">
               <div>
                 <div className="title">Flat {e.flatNumber} · {e.residentName}</div>
-                <div className="small muted">{e.societyName}{e.timing && ` · ${e.timing}`}</div>
+                <div className="small muted">{e.societyName}{visitText(e) && ` · ${visitText(e)}`}</div>
               </div>
               <Pill status={e.type === 'REGULAR' ? 'ACTIVE' : 'REQUESTED'}>{e.type.toLowerCase().replace('_', '-')}</Pill>
             </div>

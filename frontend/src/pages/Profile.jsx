@@ -4,7 +4,7 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { useApi } from '../hooks.js'
 import { Empty, ErrorBox, Pill } from '../components/ui.jsx'
-import { catLabel, fmtDate, isoDay } from '../format.js'
+import { catLabel, fmtDate, isoDay, visitText, workWindow } from '../format.js'
 import StaffProfile from './staff/StaffProfile.jsx'
 import { AMENITY_ICONS } from './society/ClubTab.jsx'
 
@@ -156,7 +156,7 @@ function MyStaff() {
             <div>
               <div className="title">{e.staff.name}</div>
               <div className="small muted">
-                {catLabel(e.staff.category)}{e.timing && ` · ${e.timing}`} · since {fmtDate(e.startDate)}
+                {catLabel(e.staff.category)}{visitText(e) && ` · ${visitText(e)}`} · since {fmtDate(e.startDate)}
                 {e.endDate && ` → ${fmtDate(e.endDate)}`}
               </div>
               {e.staff.phone && <a className="small" href={`tel:${e.staff.phone}`}>📞 {e.staff.phone}</a>}
@@ -174,7 +174,7 @@ function AddExistingStaff({ onAdded }) {
   const [open, setOpen] = useState(false)
   const [phone, setPhone] = useState('')
   const [found, setFound] = useState(null)
-  const [form, setForm] = useState({ startDate: isoDay(), timing: '' })
+  const [form, setForm] = useState({ startDate: isoDay(), visitTime: '' })
   const [error, setError] = useState(null)
   const [done, setDone] = useState(null)
 
@@ -190,7 +190,7 @@ function AddExistingStaff({ onAdded }) {
     try {
       await api('/engagements', {
         method: 'POST',
-        body: { staffId: found.id, type: 'REGULAR', startDate: form.startDate, timing: form.timing, alreadyWorking: true },
+        body: { staffId: found.id, type: 'REGULAR', startDate: form.startDate, visitTime: form.visitTime || null, alreadyWorking: true },
       })
       setDone(`Sent to ${found.name}. They'll appear here once they confirm in their app.`)
       setFound(null)
@@ -215,7 +215,7 @@ function AddExistingStaff({ onAdded }) {
           <div className="small muted">{catLabel(found.category)}{found.hometown && ` · from ${found.hometown}`}</div>
           <div className="row gap">
             <label className="grow">Working for me since<input type="date" max={isoDay()} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} required /></label>
-            <label className="grow">Timing<input value={form.timing} onChange={(e) => setForm({ ...form, timing: e.target.value })} placeholder="e.g. 8-9 AM" /></label>
+            <label className="grow">Usually comes at<input type="time" min={workWindow(found.category)[0]} max={workWindow(found.category)[1]} step={900} value={form.visitTime} onChange={(e) => setForm({ ...form, visitTime: e.target.value })} /></label>
           </div>
           <button className="primary">Send for confirmation</button>
         </form>

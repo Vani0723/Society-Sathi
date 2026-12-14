@@ -1,4 +1,4 @@
-import { SLOTS, STATUS_COLOR, WEEKDAYS, WEEKDAY_SHORT, money } from '../format.js'
+import { SLOTS, STATUS_COLOR, WEEKDAYS, WEEKDAY_SHORT, fmtClock, isRepair, money, workWindow } from '../format.js'
 
 /** Monthly / daily / per-visit rate inputs (staff sign-up and profile). */
 export function RateFields({ form, set }) {
@@ -90,4 +90,46 @@ export function WeekStrip({ days }) {
 export function FreeSlots({ slots }) {
   if (!slots?.length) return null
   return <div className="small">Free in the: {slots.map((s) => SLOTS[s]).join(' · ')}</div>
+}
+
+/** Defaults the server uses until the staff member sets their own. */
+export const defaultLimits = (category) => (isRepair(category)
+  ? { maxFlats: 2, maxJobsPerDay: 4 }
+  : { maxFlats: category === 'MAID' ? 6 : 5, maxJobsPerDay: 2 })
+
+/** Staff decide how much work they take: flats at the same time, and one-time jobs a day. */
+export function CapacityFields({ category, form, set }) {
+  const d = defaultLimits(category)
+  const [from, to] = workWindow(category)
+  return (
+    <fieldset>
+      <legend>How much work can you take?</legend>
+      <div className="rate-inputs two">
+        <label>Flats at a time<span className="hint">monthly / temporary work</span>
+          <input type="number" min={1} max={50} inputMode="numeric" value={form.maxFlats ?? ''} onChange={set('maxFlats')} placeholder={String(d.maxFlats)} />
+        </label>
+        <label>One-time jobs a day<span className="hint">repairs, single visits</span>
+          <input type="number" min={1} max={20} inputMode="numeric" value={form.maxJobsPerDay ?? ''} onChange={set('maxJobsPerDay')} placeholder={String(d.maxJobsPerDay)} />
+        </label>
+      </div>
+      <span className="hint">
+        Only you know how long each flat takes. Once you reach these numbers, new requests are stopped until you
+        finish one or raise the limit. {isRepair(category) ? 'Repair workers' : 'Cooks and maids'} can be booked
+        from {fmtClock(from)} to {fmtClock(to)}.
+      </span>
+    </fieldset>
+  )
+}
+
+/** "🕖 7 AM – 9 PM · Flats 3/5 · Jobs on 13 Dec 1/2" on staff cards. */
+export function Capacity({ staff, dateLabel }) {
+  const flatsFull = staff.flatsTaken >= staff.maxFlats
+  const jobsFull = staff.jobsOnDate >= staff.maxJobsPerDay
+  return (
+    <div className="capacity small">
+      <span>🕖 {fmtClock(staff.workStart)} – {fmtClock(staff.workEnd)}</span>
+      <span className={flatsFull ? 'full' : ''}>🏠 Flats {staff.flatsTaken}/{staff.maxFlats}{flatsFull && ' · full'}</span>
+      <span className={jobsFull ? 'full' : ''}>🔧 Jobs {dateLabel} {staff.jobsOnDate}/{staff.maxJobsPerDay}{jobsFull && ' · full'}</span>
+    </div>
+  )
 }

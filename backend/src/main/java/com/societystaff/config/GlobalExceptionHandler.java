@@ -16,7 +16,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> handleApi(ApiException e) {
-        return ResponseEntity.status(e.getStatus()).body(new ApiError(e.getMessage()));
+        return ResponseEntity.status(e.getStatus()).body(new ApiError(e.getMessage(), e.getCode()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -24,16 +24,16 @@ public class GlobalExceptionHandler {
         String msg = e.getBindingResult().getFieldErrors().stream()
                 .map(f -> f.getField() + " " + f.getDefaultMessage())
                 .collect(Collectors.joining(", "));
-        return ResponseEntity.badRequest().body(new ApiError(msg));
+        return ResponseEntity.badRequest().body(new ApiError(msg, null));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException e) {
-        return ResponseEntity.badRequest().body(new ApiError("Malformed request body"));
+        return ResponseEntity.badRequest().body(new ApiError("Malformed request body", null));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ApiError> handleDenied(AccessDeniedException e) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiError("You are not allowed to do this"));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiError("You are not allowed to do this", null));
     }
 }

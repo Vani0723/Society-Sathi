@@ -15,6 +15,8 @@ import GatePass from './pages/staff/GatePass.jsx'
 import GateDesk from './pages/security/GateDesk.jsx'
 import GateRegister from './pages/security/GateRegister.jsx'
 import Pending from './pages/Pending.jsx'
+import ForgotPassword from './pages/ForgotPassword.jsx'
+import SetPassword from './pages/SetPassword.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
 import AdminResidents from './pages/admin/AdminResidents.jsx'
 import AdminGuards from './pages/admin/AdminGuards.jsx'
@@ -31,12 +33,15 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot" element={<ForgotPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     )
   }
 
   if (user.status !== 'ACTIVE') return <Pending />
+  // Temporary password from the society office: set your own before anything else.
+  if (user.mustChangePassword) return <SetPassword />
 
   return (
     <LiveProvider key={user.id}>

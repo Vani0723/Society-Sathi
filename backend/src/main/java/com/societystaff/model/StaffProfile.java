@@ -56,6 +56,12 @@ public class StaffProfile {
     @ColumnDefault("'MORNING,AFTERNOON,EVENING'")
     private String freeSlots = "MORNING,AFTERNOON,EVENING";
 
+    /** How many flats they will serve regularly (monthly / temporary) at the same time. Null = default. */
+    private Integer maxFlats;
+
+    /** How many one-time jobs they take on one day. Null = default. */
+    private Integer maxJobsPerDay;
+
     private String hometown;
 
     @Column(length = 1000)
@@ -106,5 +112,24 @@ public class StaffProfile {
 
     private static String join(Set<? extends Enum<?>> values) {
         return String.join(",", values.stream().map(Enum::name).toList());
+    }
+
+    /** Defaults until the staff member sets their own: home help works for flats, repair workers do jobs. */
+    public int flatLimit() {
+        if (maxFlats != null) {
+            return maxFlats;
+        }
+        return switch (category) {
+            case COOK -> 5;
+            case MAID -> 6;
+            default -> 2;
+        };
+    }
+
+    public int jobLimit() {
+        if (maxJobsPerDay != null) {
+            return maxJobsPerDay;
+        }
+        return WorkHours.isRepair(category) ? 4 : 2;
     }
 }

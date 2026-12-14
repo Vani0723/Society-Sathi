@@ -1,7 +1,7 @@
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox, Pill } from '../../components/ui.jsx'
-import { catLabel, fmtDate } from '../../format.js'
+import { catLabel, fmtDate, visitText } from '../../format.js'
 
 /** All bookings: shared by residents and staff (staff see the resident side). */
 export default function Bookings() {
@@ -28,7 +28,7 @@ export default function Bookings() {
               </div>
               <Pill status={e.status} />
             </div>
-            <div className="small">{fmtDate(e.startDate)} → {e.endDate ? fmtDate(e.endDate) : 'ongoing'}{e.timing && ` · ${e.timing}`}</div>
+            <div className="small">{fmtDate(e.startDate)} → {e.endDate ? fmtDate(e.endDate) : 'ongoing'}{visitText(e) && ` · ${visitText(e)}`}</div>
             {e.staff.phone && <a className="small" href={`tel:${e.staff.phone}`}>📞 {e.staff.phone}</a>}
             {['REQUESTED', 'ACTIVE'].includes(e.status) && (
               <button className="danger small" onClick={() => end(e)}>{e.status === 'REQUESTED' ? 'Withdraw' : 'End'}</button>

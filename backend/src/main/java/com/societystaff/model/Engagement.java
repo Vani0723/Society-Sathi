@@ -40,8 +40,14 @@ public class Engagement {
     /** Null for open-ended regular work. */
     private LocalDate endDate;
 
-    /** Free text such as "7-9 AM and 7-8 PM". */
+    /** Free text such as "about an hour"; older bookings kept their timing only here. */
     private String timing;
+
+    /** When the staff member should come (must be within working hours). */
+    private java.time.LocalTime visitTime;
+
+    /** Optional second daily visit, e.g. a cook for lunch and dinner. */
+    private java.time.LocalTime secondVisitTime;
 
     @Column(length = 1000)
     private String note;

@@ -53,6 +53,7 @@ public class DataSeeder implements CommandLineRunner {
         }
         seedStaffRates();
         seedClubFees();
+        seedNewResident();
         if (contacts.count() == 0) {
             // Separate step so databases created before the community features also get demo content.
             societies.findAll().forEach(this::seedCommunity);
@@ -126,6 +127,21 @@ public class DataSeeder implements CommandLineRunner {
                 NoticeCategory.GENERAL, NoticeAudience.RESIDENTS, false);
         notice(s, "Staff entry with gate pass", "All cooks, maids and workers must show their SocietySathi gate pass QR at the main gate.",
                 NoticeCategory.RULES, NoticeAudience.EVERYONE, false);
+    }
+
+    /** A resident added by the office, still on the temporary password: shows the forced password change. */
+    private void seedNewResident() {
+        if (users.existsByPhone("9100000004")) {
+            return;
+        }
+        societies.findAll().stream().filter(s -> s.getName().startsWith("Green Park")).findFirst().ifPresent(s -> {
+            User u = user("Kabir (Flat D-401)", "9100000004", Role.RESIDENT, s, "D-401");
+            u.setPasswordHash(encoder.encode("welcome123"));
+            u.setMustChangePassword(true);
+            u.setTempPasswordExpiresAt(LocalDateTime.now().plusYears(5));
+            users.save(u);
+            log.info("Seeded new-resident demo 9100000004 / welcome123 (must change password)");
+        });
     }
 
     /** Demo membership fees, so residents can join the pool and gym in the app. */

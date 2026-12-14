@@ -30,6 +30,16 @@ public class AdminController {
         return admin.residents(currentUser.get(), status);
     }
 
+    @PostMapping("/residents")
+    public ResidentCredentials createResident(@Valid @RequestBody CreateResidentRequest req) {
+        return admin.createResident(currentUser.get(), req);
+    }
+
+    @PostMapping("/users/{id}/reset-password")
+    public ResidentCredentials resetPassword(@PathVariable Long id) {
+        return admin.resetPassword(currentUser.get(), id);
+    }
+
     @PostMapping("/residents/{id}/approve")
     public UserDto approve(@PathVariable Long id) {
         return admin.approve(currentUser.get(), id);

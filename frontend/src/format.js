@@ -52,7 +52,10 @@ export function statusText(staff, date) {
     case 'AVAILABLE': return `Available on ${fmtWeekday(date)}`
     case 'OFF_DAY': return `Off on ${WEEKDAY_SHORT[dayName(date)]}days`
     case 'ON_LEAVE': return `On leave till ${fmtDate(staff.leaveUntil)}`
-    case 'FULLY_BOOKED': return 'Fully booked right now'
+    case 'FULLY_BOOKED':
+      if (!staff.availableForWork) return 'Not taking new work right now'
+      if (isRepair(staff.category)) return `Fully booked on ${fmtWeekday(date)} (${staff.maxJobsPerDay} jobs a day)`
+      return `Works for ${staff.maxFlats} flats, no room for more`
     default: return ''
   }
 }
@@ -71,3 +74,20 @@ export function workingDaysBetween(start, end, workingDays) {
   }
   return n
 }
+
+/** "08:00:00" → "8:00 AM" */
+export function fmtClock(t) {
+  if (!t) return ''
+  const [h, m] = t.split(':').map(Number)
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/** "8:00 AM & 7:00 PM · about an hour", or the old free-text timing. */
+export function visitText(e) {
+  const times = [e.visitTime, e.secondVisitTime].filter(Boolean).map(fmtClock).join(' & ')
+  return [times, e.timing].filter(Boolean).join(' · ')
+}
+
+/** Cooks and maids 7 AM – 9 PM, repair workers 9 AM – 9 PM (the server checks the same rule). */
+export const isRepair = (category) => category !== 'COOK' && category !== 'MAID'
+export const workWindow = (category) => (isRepair(category) ? ['09:00', '21:00'] : ['07:00', '21:00'])

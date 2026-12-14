@@ -26,10 +26,15 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   const text = await res.text()
   const data = text ? JSON.parse(text) : null
-  if (res.status === 403 && /approval|disabled/i.test(data?.message ?? '')) {
-    // Account was disabled (or is still pending): let AuthProvider reload the user and show the right screen.
+  if (res.status === 403 && token && (/approval|disabled/i.test(data?.message ?? '') || data?.code === 'PASSWORD_CHANGE_REQUIRED')) {
+    // Account was disabled, is still pending, or must set its own password: reload the user and show the right screen.
     window.dispatchEvent(new Event('account-status-changed'))
   }
-  if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`)
+  if (!res.ok) {
+    const err = new Error(data?.message || `Request failed (${res.status})`)
+    err.code = data?.code // e.g. EMAIL_NOT_VERIFIED, PASSWORD_CHANGE_REQUIRED
+    err.status = res.status
+    throw err
+  }
   return data
 }

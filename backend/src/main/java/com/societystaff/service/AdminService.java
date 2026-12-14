@@ -34,6 +34,16 @@ public class AdminService {
     private final DtoMapper mapper;
     private final LiveEventService live;
     private final PushSubscriptionRepository pushSubscriptions;
+    private final com.societystaff.messaging.SmsService sms;
+    private final AuthService auth;
+
+    /** Shown in the SMS so new residents know where to log in. */
+    @org.springframework.beans.factory.annotation.Value("${app.public-url:}")
+    private String publicUrl;
+
+    private static final int TEMP_PASSWORD_DAYS = 7;
+    private static final String TEMP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
 
     @Transactional(readOnly = true)
     public AdminSummary summary(User admin) {
@@ -70,6 +80,54 @@ public class AdminService {
         u.setStatus(AccountStatus.ACTIVE);
         notifications.notify(u, "Welcome! Your account for %s was approved by the society admin.".formatted(u.getSociety().getName()));
         return mapper.user(u);
+    }
+
+    /** A new resident added by the office: login = phone, temporary password by SMS, own password on first login. */
+    @Transactional
+    public ResidentCredentials createResident(User admin, CreateResidentRequest req) {
+        if (users.existsByPhone(req.phone())) {
+            throw ApiException.conflict("This phone number already has an account");
+        }
+        User u = new User();
+        u.setName(req.name().trim());
+        u.setPhone(req.phone());
+        u.setRole(Role.RESIDENT);
+        u.setSociety(societyOf(admin));
+        u.setFlatNumber(req.flatNumber().trim().toUpperCase());
+        if (req.email() != null && !req.email().isBlank()) {
+            u.setEmail(auth.claimEmail(req.email(), u));
+        }
+        u.setStatus(AccountStatus.ACTIVE);
+        return issueTemporaryPassword(u, true);
+    }
+
+    /** Forgot their password and has no email: the office sends a new temporary one. */
+    @Transactional
+    public ResidentCredentials resetPassword(User admin, Long userId) {
+        User u = managedUser(admin, userId);
+        live.disconnect(u.getId());
+        return issueTemporaryPassword(u, false);
+    }
+
+    private ResidentCredentials issueTemporaryPassword(User u, boolean isNew) {
+        StringBuilder temp = new StringBuilder();
+        for (int i = 0; i < 8; i++) {
+            temp.append(TEMP_ALPHABET.charAt(RANDOM.nextInt(TEMP_ALPHABET.length())));
+        }
+        java.time.LocalDateTime until = java.time.LocalDateTime.now().plusDays(TEMP_PASSWORD_DAYS);
+        u.setPasswordHash(encoder.encode(temp));
+        u.setMustChangePassword(true);
+        u.setTempPasswordExpiresAt(until);
+        users.save(u);
+
+        String where = publicUrl == null || publicUrl.isBlank() ? "the SocietySathi app" : publicUrl.trim();
+        String text = (isNew
+                ? "Welcome to %s on SocietySathi! ".formatted(u.getSociety().getName())
+                : "SocietySathi: your password was reset by the society office. ")
+                + "Log in at %s with your mobile number %s and password %s (valid %d days). You'll choose your own password after logging in."
+                .formatted(where, u.getPhone(), temp, TEMP_PASSWORD_DAYS);
+        boolean sent = sms.send(u.getPhone(), text);
+        return new ResidentCredentials(mapper.user(u), sent, sent ? null : temp.toString(), sent ? null : text, until);
     }
 
     // ---------- guards ----------

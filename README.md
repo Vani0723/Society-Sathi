@@ -4,12 +4,12 @@
 
 ### 🔗 Live demo: **https://society-sathi-6xhf.onrender.com**
 
-**Try it:** demo logins all use the password `password123`: resident `9100000001`, cook `9200000001`, guard `9000000001`, society admin `9300000001`.
+**Try it:** demo logins all use the password `password123`: resident `9100000001`, cook `9200000001`, guard `9000000001`, society admin `9300000001`. To see the new-resident flow (forced password change on first login), use `9100000004` with password `welcome123`.
 The free hosting sleeps when unused, so the first visit can take about a minute, and demo data resets now and then.
 
 > **Hosting:** the button above puts it on Render's free plan. To run it on your own server with Docker and HTTPS, see [DEPLOY.md](DEPLOY.md).
 
-Residents find and hire cooks, maids and repair workers. Each society has an admin who approves residents, creates guard accounts and verifies staff IDs. Staff mark their leave (for example, going home in December or June). Security guards replace the paper gate register with a tap-to-mark IN/OUT screen. Residents get an alert when their cook or maid enters or leaves the society.
+Residents find and hire cooks, maids and repair workers. Residents sign up with their phone number and confirm their email, or the society office adds them and they get a temporary password by SMS. Each society has an admin who creates guard accounts and verifies staff IDs. Staff mark their leave (for example, going home in December or June). Security guards replace the paper gate register with a tap-to-mark IN/OUT screen. Residents get an alert when their cook or maid enters or leaves the society.
 
 ## Stack
 
@@ -50,6 +50,7 @@ Demo accounts are created on first start. The password for all of them is `passw
 | Resident  | 9100000001 | Riya, Green Park, A-101. Has Sunita as her regular cook |
 | Resident  | 9100000002 | Aman, Green Park, B-204 |
 | Resident  | 9100000003 | Neha, Green Park, C-302: **pending approval** (fresh database only) |
+| Resident  | 9100000004 | Kabir, Green Park, D-401. Password `welcome123`: added by the office, so the app asks him to set his own password first |
 | Staff     | 9200000001 | Sunita (cook). On leave 20 Dec to 15 Jan |
 | Staff     | 9200000002 | Lakshmi (cook) |
 | Staff     | 9200000003–5 | Maid, electrician, plumber |
@@ -91,7 +92,8 @@ To reset the demo data, stop the backend and delete `backend/data/`.
 
 **Society admin** (secretary or committee member; one or more per society)
 - **Overview:** staff inside now, gate entries today, residents, guards, and how many staff are verified.
-- **Approve or reject resident sign-ups.** New residents see a "waiting for approval" screen until the admin approves them, and the admin gets an alert for every new sign-up.
+- **Add new residents** with their name, flat and phone number. They get a text with their login (their phone number) and a temporary password that works for 7 days. On first login the app makes them choose their own password before anything else. *Send new password* does the same for a resident who forgot theirs.
+- **See who signs up.** Residents who confirmed their email can use the app at once, with no approval needed. The admin gets an alert for each one and can disable anyone who doesn't belong.
 - **Create guard accounts** for each guard or shift, and disable them when a guard leaves. Disabling logs the guard out at once.
 - **Verify staff** who work in the society after checking their ID. Residents see a ✔ Verified badge, and only the society that verified someone can remove the badge.
 - View the gate register and the "inside now" list. Admins can't mark gate entries themselves; only guards can.
@@ -147,6 +149,8 @@ All endpoints are under `/api`. Send `Authorization: Bearer <token>` except for 
 | Method | Path | Who |
 |---|---|---|
 | POST | `/auth/register`, `/auth/login` · GET `/auth/me` | all |
+| POST | `/auth/verify-email`, `/auth/resend-code`, `/auth/forgot-password`, `/auth/reset-password` | public |
+| POST | `/auth/set-password` (first login with a temporary password) | logged in |
 | GET | `/societies` | public |
 | GET | `/staff?category=&date=&onlyAvailable=` · `/staff/{id}` | logged in |
 | GET/PUT | `/staff/me` · GET/POST `/staff/me/leaves` · DELETE `/staff/me/leaves/{id}` · GET `/staff/me/attendance` | staff |
@@ -161,7 +165,7 @@ All endpoints are under `/api`. Send `Authorization: Bearer <token>` except for 
 | GET | `/societies/{id}/directory` · `/notices` · `/amenities` · `/amenities/{a}/members` · `/events` | members of that society (staff: directory and notices) |
 | POST/PUT/DELETE | `/societies/{id}/contacts…` · `/notices…` · `/amenities…` · `/amenities/{a}/members…` · `/events…` | that society's admin |
 | GET | `/admin/summary` · `/admin/residents?status=` · `/admin/guards` · `/admin/staff` | admin |
-| POST | `/admin/residents/{id}/approve` · `/admin/guards` · `/admin/users/{id}/enable`, `/disable` · `/admin/staff/{id}/verify`, `/unverify` | admin |
+| POST | `/admin/residents` (add, sends SMS) · `/admin/users/{id}/reset-password` · `/admin/residents/{id}/approve` · `/admin/guards` · `/admin/users/{id}/enable`, `/disable` · `/admin/staff/{id}/verify`, `/unverify` | admin |
 
 ## Project layout
 
@@ -218,3 +222,24 @@ There are three ways a flat gets access to a members-only facility (pool, gym an
 - Rows that are expired, duplicated or unreadable are skipped and listed. A membership paid for in the app is never shortened by a list.
 
 **Payments:** set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` (from the Razorpay dashboard) before starting the backend to take real payments. The server works out the amount itself and checks Razorpay's signature before giving access. Without keys the app runs in **demo mode**: the payment step is simulated, no money moves, and it's clearly marked as a demo.
+
+## Logging in
+
+| Who | How they get in |
+|---|---|
+| **Resident who signs up** | Phone number, password, flat and **email**. A 6-digit code goes to the email (valid 10 minutes, 5 tries, a new one after 60 s). Once it's entered, they're in, with no waiting for the admin. |
+| **New resident added by the office** | The admin adds them. They get an SMS: login = their phone number, plus a temporary password valid for 7 days. The first login opens a *choose your password* screen, and the server blocks every other feature until it's done. |
+| **Forgot password** | *Forgot password?* on the login screen sends a code to their email. Without an email, the office uses *Send new password*. |
+
+**Email:** set `BREVO_API_KEY` (free Brevo account, works on Render), or SMTP with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` (for example Gmail with an app password). Set `MAIL_FROM` to the sender address.
+**SMS:** set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (`SMS_COUNTRY_CODE` defaults to `+91`). `PUBLIC_URL` is put in the text as the app link (Render fills it in by itself).
+**Without keys** the app runs in **demo mode**: the email code is shown on screen and the admin sees the temporary password with a *copy SMS text* button. Set `SHOW_DEMO_CODES=false` to stop showing codes on a real site.
+
+## Working hours and how much staff take on
+
+- **Cooks and maids** can be booked from **7 AM to 9 PM**; **repair workers** (electrician, plumber and so on) from **9 AM to 9 PM**. Every request asks for the time they should come (and an optional second visit, such as evening cooking), and times outside these hours are refused.
+- Nobody knows how long a job at a flat will take, so **staff decide their own limits** in their profile:
+  - **Flats at a time**: regular and few-day work (defaults: cook 5, maid 6, repair 2).
+  - **One-time jobs a day** (defaults: cook and maid 2, repair 4).
+- When a limit is reached, the staff member shows as **Fully booked** for those dates, new requests are refused, and they can't accept more by mistake. Search cards show hours and how full they are, for example *Flats 3/5 · Jobs on 18 Dec 1/4*.
+- Guards see a warning if a staff member is scanned in outside their working hours.

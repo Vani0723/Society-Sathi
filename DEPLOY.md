@@ -64,6 +64,9 @@ nano .env
 - **SEED_DEMO_DATA:** leave it as `true` for the demo societies and logins (password `password123`).
 - **PUSH_SUBJECT:** your email as `mailto:you@example.com`.
 - **RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:** leave them empty for demo payments.
+- **Email codes (sign-up and forgot password):** `BREVO_API_KEY` and `MAIL_FROM`, or SMTP with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`. Empty = demo mode, where the code is shown on screen.
+- **SMS for new residents:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`. Empty = the admin sees the temporary password and passes it on.
+- **SHOW_DEMO_CODES:** set to `false` once real email works, so codes are never shown on screen.
 
 ## 4. Start it
 

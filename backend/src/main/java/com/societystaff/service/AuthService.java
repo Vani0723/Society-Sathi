@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -30,6 +31,7 @@ public class AuthService {
     private final JwtEncoder jwtEncoder;
     private final DtoMapper mapper;
     private final NotificationService notifications;
+    private final CodeService codes;
 
     @Value("${app.jwt.expiry-hours}")
     private long expiryHours;
@@ -40,10 +42,14 @@ public class AuthService {
             // Security guards and admins are created by the society, not by self sign-up.
             throw ApiException.badRequest("You can sign up as a resident or as staff only");
         }
-        if (users.existsByPhone(req.phone())) {
-            throw ApiException.conflict("This phone number is already registered");
+        User u = users.findByPhone(req.phone()).orElse(null);
+        if (u != null && !(u.getStatus() == AccountStatus.UNVERIFIED && req.role() == Role.RESIDENT)) {
+            throw ApiException.conflict("This phone number is already registered. Log in, or use “Forgot password”.");
         }
-        User u = new User();
+        if (u == null) {
+            u = new User();
+        }
+        // else: an earlier sign-up that never confirmed its email: start it again with the new details.
         u.setName(req.name().trim());
         u.setPhone(req.phone());
         u.setPasswordHash(encoder.encode(req.password()));
@@ -55,12 +61,13 @@ public class AuthService {
             }
             u.setSociety(societies.findById(req.societyId()).orElseThrow(() -> ApiException.notFound("Society")));
             u.setFlatNumber(req.flatNumber().trim().toUpperCase());
-            // Residents must be approved by their society admin so outsiders cannot pose as residents.
-            u.setStatus(AccountStatus.PENDING);
+            // No admin approval needed: the resident proves their email with a code, then they're in.
+            u.setEmail(claimEmail(req.email(), u));
+            u.setEmailVerified(false);
+            u.setStatus(AccountStatus.UNVERIFIED);
             users.save(u);
-            users.findBySocietyAndRoleOrderByNameAsc(u.getSociety(), Role.ADMIN).forEach(admin ->
-                    notifications.notify(admin, "New resident sign-up waiting for approval: %s, flat %s (%s)."
-                            .formatted(u.getName(), u.getFlatNumber(), u.getPhone())));
+            CodeService.Sent sent = codes.send(u, CodePurpose.VERIFY_EMAIL);
+            return new AuthResponse(null, null, new Verification(u.getPhone(), sent.emailMasked(), sent.demoCode(), sent.resendInSeconds()));
         } else {
             if (req.category() == null) {
                 throw ApiException.badRequest("Please choose your work type (cook, maid, electrician...)");
@@ -82,6 +89,8 @@ public class AuthService {
             if (req.freeSlots() != null) {
                 p.setFreeSlotSet(req.freeSlots());
             }
+            p.setMaxFlats(req.maxFlats());
+            p.setMaxJobsPerDay(req.maxJobsPerDay());
             if (req.societyIds() != null) {
                 p.getSocieties().addAll(societies.findAllById(req.societyIds()));
             }
@@ -98,7 +107,113 @@ public class AuthService {
         if (u.getStatus() == AccountStatus.DISABLED) {
             throw ApiException.forbidden("This account has been disabled. Please contact your society admin.");
         }
+        if (u.getStatus() == AccountStatus.UNVERIFIED) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Please confirm your email first.", "EMAIL_NOT_VERIFIED");
+        }
+        if (u.isMustChangePassword() && u.getTempPasswordExpiresAt() != null
+                && u.getTempPasswordExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED,
+                    "Your temporary password has expired. Ask your society office to send you a new one.", "TEMP_PASSWORD_EXPIRED");
+        }
         return new AuthResponse(token(u), mapper.user(u));
+    }
+
+    /** Sign-up step 2: the 6-digit code from the email. Logs the resident in. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public AuthResponse verifyEmail(VerifyCodeRequest req) {
+        User u = users.findByPhone(req.phone().trim())
+                .orElseThrow(() -> ApiException.badRequest("No sign-up found for this number"));
+        if (u.getStatus() != AccountStatus.UNVERIFIED) {
+            throw ApiException.badRequest("This account is already confirmed. Please log in.");
+        }
+        codes.check(u, CodePurpose.VERIFY_EMAIL, req.code());
+        u.setEmailVerified(true);
+        u.setStatus(AccountStatus.ACTIVE);
+        // The admin hears about it and can remove anyone who doesn't live there.
+        users.findBySocietyAndRoleOrderByNameAsc(u.getSociety(), Role.ADMIN).forEach(admin ->
+                notifications.notify(admin, "New resident joined: %s, flat %s (%s). If they don't live there, disable them under Residents."
+                        .formatted(u.getName(), u.getFlatNumber(), u.getPhone()), "/admin/residents"));
+        return new AuthResponse(token(u), mapper.user(u));
+    }
+
+    @Transactional
+    public Verification resendVerification(PhoneRequest req) {
+        User u = users.findByPhone(req.phone())
+                .filter(x -> x.getStatus() == AccountStatus.UNVERIFIED)
+                .orElseThrow(() -> ApiException.badRequest("No unconfirmed sign-up for this number"));
+        CodeService.Sent sent = codes.send(u, CodePurpose.VERIFY_EMAIL);
+        return new Verification(u.getPhone(), sent.emailMasked(), sent.demoCode(), sent.resendInSeconds());
+    }
+
+    /** Sends a reset code to the account's email. Says the same thing whether or not the number exists. */
+    @Transactional
+    public ForgotPasswordResult forgotPassword(PhoneRequest req) {
+        User u = users.findByPhone(req.phone())
+                .filter(x -> x.getEmail() != null && x.getStatus() != AccountStatus.DISABLED)
+                .orElse(null);
+        if (u == null) {
+            return new ForgotPasswordResult("If this number has an email on file, a code is on its way. "
+                    + "No email on your account? Ask your society office to send you a new password.", null, null, null);
+        }
+        CodeService.Sent sent = codes.send(u, CodePurpose.RESET_PASSWORD);
+        return new ForgotPasswordResult("We sent a code to " + sent.emailMasked() + ".", sent.emailMasked(), sent.demoCode(), sent.resendInSeconds());
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public AuthResponse resetPassword(ResetPasswordRequest req) {
+        User u = users.findByPhone(req.phone().trim())
+                .orElseThrow(() -> ApiException.badRequest("Wrong code"));
+        codes.check(u, CodePurpose.RESET_PASSWORD, req.code());
+        setNewPassword(u, req.newPassword());
+        if (u.getStatus() == AccountStatus.UNVERIFIED) { // the code proves the email too
+            u.setEmailVerified(true);
+            u.setStatus(AccountStatus.ACTIVE);
+        }
+        if (u.getEmail() != null) {
+            u.setEmailVerified(true);
+        }
+        return u.getStatus() == AccountStatus.ACTIVE
+                ? new AuthResponse(token(u), mapper.user(u))
+                : new AuthResponse(null, mapper.user(u));
+    }
+
+    /** First login with the temporary password from the SMS: choose your own before using the app. */
+    @Transactional
+    public UserDto setFirstPassword(User current, SetPasswordRequest req) {
+        User u = users.findById(current.getId()).orElseThrow();
+        if (!u.isMustChangePassword()) {
+            throw ApiException.badRequest("Use “Change password” in your profile instead");
+        }
+        if (encoder.matches(req.newPassword(), u.getPasswordHash())) {
+            throw ApiException.badRequest("Choose a new password, not the temporary one");
+        }
+        setNewPassword(u, req.newPassword());
+        return mapper.user(u);
+    }
+
+    private void setNewPassword(User u, String password) {
+        u.setPasswordHash(encoder.encode(password));
+        u.setMustChangePassword(false);
+        u.setTempPasswordExpiresAt(null);
+    }
+
+    /**
+     * Lower-cased email, checked to be free. An email held by someone else's never-confirmed sign-up is
+     * released, so an abandoned or mistyped sign-up can't block the real owner.
+     */
+    String claimEmail(String raw, User self) {
+        if (raw == null || raw.isBlank()) {
+            throw ApiException.badRequest("Email is required, so we can send you a code");
+        }
+        String email = raw.trim().toLowerCase();
+        users.findByEmailIgnoreCase(email).filter(o -> !o.getId().equals(self.getId())).ifPresent(other -> {
+            if (other.getStatus() != AccountStatus.UNVERIFIED) {
+                throw ApiException.conflict("This email is already used by another account");
+            }
+            other.setEmail(null);
+            users.saveAndFlush(other);
+        });
+        return email;
     }
 
     @Transactional(readOnly = true)

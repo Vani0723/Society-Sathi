@@ -1,6 +1,10 @@
 package com.societystaff.model;
 
-/** PENDING: resident waiting for society admin approval. DISABLED: blocked by admin (or rejected). */
+/**
+ * UNVERIFIED: signed up, email not confirmed yet.
+ * PENDING: older sign-ups waiting for society admin approval.
+ * DISABLED: blocked by the admin.
+ */
 public enum AccountStatus {
-    PENDING, ACTIVE, DISABLED
+    UNVERIFIED, PENDING, ACTIVE, DISABLED
 }

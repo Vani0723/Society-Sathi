@@ -3,9 +3,10 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
-import { FreeSlots, Rates, WeekStrip } from '../../components/StaffFields.jsx'
+import { Capacity, FreeSlots, Rates, WeekStrip } from '../../components/StaffFields.jsx'
 import {
-  CATEGORIES, STATUS_COLOR, WEEKDAY_SHORT, catLabel, fmtDate, fmtWeekday, isoDay, money, statusText, workingDaysBetween,
+  CATEGORIES, STATUS_COLOR, WEEKDAY_SHORT, catLabel, fmtClock, fmtDate, fmtWeekday, isoDay, isRepair, money, statusText,
+  workWindow, workingDaysBetween,
 } from '../../format.js'
 import { initials } from '../Profile.jsx'
 
@@ -61,6 +62,7 @@ export default function FindStaff() {
             </div>
 
             <div className={`day-status ${STATUS_COLOR[s.statusOnDate]}`}>{statusText(s, date)}</div>
+            <Capacity staff={s} dateLabel={`on ${fmtDate(date)}`} />
 
             <Rates staff={s} highlight={['COOK', 'MAID'].includes(s.category) ? 'REGULAR' : 'ONE_TIME'} />
 
@@ -89,17 +91,30 @@ export default function FindStaff() {
 }
 
 function BookingSheet({ staff, date, onClose, onDone }) {
-  const repair = !['COOK', 'MAID'].includes(staff.category)
+  const repair = isRepair(staff.category)
+  const flatsFull = staff.flatsTaken >= staff.maxFlats
+  const jobsFull = staff.jobsOnDate >= staff.maxJobsPerDay
+  const [from, to] = workWindow(staff.category)
+  const firstType = repair || flatsFull ? 'ONE_TIME' : 'REGULAR'
   const [form, setForm] = useState({
-    type: repair ? 'ONE_TIME' : 'REGULAR', startDate: date, endDate: repair ? date : '', timing: '', note: '',
+    type: firstType, startDate: date, endDate: firstType === 'ONE_TIME' ? date : '', timing: '', note: '',
+    visitTime: repair ? '10:00' : staff.category === 'COOK' ? '08:00' : '09:00', secondVisitTime: '',
   })
   const [error, setError] = useState(null)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const inHours = (t) => !t || (t >= from && t <= to)
+  const timesOk = inHours(form.visitTime) && inHours(form.secondVisitTime)
 
   const submit = async (e) => {
     e.preventDefault()
     try {
-      await api('/engagements', { method: 'POST', body: { ...form, staffId: staff.id, endDate: form.endDate || null } })
+      await api('/engagements', {
+        method: 'POST',
+        body: {
+          ...form, staffId: staff.id, endDate: form.endDate || null,
+          secondVisitTime: form.type === 'ONE_TIME' ? null : form.secondVisitTime || null,
+        },
+      })
       onDone()
     } catch (err) {
       setError(err.message)
@@ -120,7 +135,8 @@ function BookingSheet({ staff, date, onClose, onDone }) {
 
         <div className="segmented">
           {[['REGULAR', 'Monthly'], ['TEMPORARY', 'Few days'], ['ONE_TIME', 'One time']].map(([k, l]) => (
-            <button type="button" key={k} className={form.type === k ? 'on' : ''}
+            <button type="button" key={k} className={form.type === k ? 'on' : ''} disabled={k !== 'ONE_TIME' && flatsFull}
+              title={k !== 'ONE_TIME' && flatsFull ? `Already works for ${staff.maxFlats} flats, their limit` : undefined}
               onClick={() => setForm({ ...form, type: k, endDate: k === 'ONE_TIME' ? form.startDate : k === 'REGULAR' ? '' : form.endDate })}>{l}</button>
           ))}
         </div>
@@ -141,14 +157,34 @@ function BookingSheet({ staff, date, onClose, onDone }) {
           <div className="warn">⚠ {staff.name.split(' ')[0]} is {startStatus === 'OFF_DAY' ? `off on ${fmtWeekday(form.startDate)}` : startStatus === 'ON_LEAVE' ? 'on leave that day' : 'fully booked'}. You can still ask.</div>
         )}
 
+        {flatsFull && form.type === 'ONE_TIME' && !repair && (
+          <div className="small muted">{staff.name.split(' ')[0]} already works for {staff.maxFlats} flats (their limit), so only one-time visits are possible.</div>
+        )}
+        {form.type === 'ONE_TIME' && jobsFull && form.startDate === date && (
+          <div className="warn">⚠ {staff.name.split(' ')[0]} already has {staff.maxJobsPerDay} job{staff.maxJobsPerDay === 1 ? '' : 's'} on {fmtWeekday(date)}, their limit. Pick another day.</div>
+        )}
+
         <Estimate staff={staff} form={form} />
 
-        <label>Timing<input value={form.timing} onChange={set('timing')} placeholder="e.g. 8-9 AM and 7-8 PM" /></label>
+        <div className="row gap wrap">
+          <label className="grow">{form.type === 'ONE_TIME' ? 'Time to come' : 'Time to come daily'}
+            <input type="time" min={from} max={to} step={900} value={form.visitTime} onChange={set('visitTime')} required />
+          </label>
+          {form.type !== 'ONE_TIME' && (
+            <label className="grow">Second visit <span className="hint">optional, e.g. dinner</span>
+              <input type="time" min={from} max={to} step={900} value={form.secondVisitTime} onChange={set('secondVisitTime')} />
+            </label>
+          )}
+        </div>
+        <div className={`small ${timesOk ? 'muted' : 'error'}`}>
+          {repair ? 'Repair workers' : 'Cooks and maids'} can be booked from {fmtClock(from)} to {fmtClock(to)}.
+        </div>
+        <label>How long / other timing <span className="hint">optional</span><input value={form.timing} onChange={set('timing')} placeholder="e.g. about 1 hour" maxLength={100} /></label>
         <label>Note<textarea rows={3} value={form.note} onChange={set('note')} placeholder="e.g. 3 people, veg only / fan not working in bedroom" /></label>
         <ErrorBox error={error} />
         <div className="row gap">
           <button type="button" className="secondary grow" onClick={onClose}>Cancel</button>
-          <button className="primary grow">Send request</button>
+          <button className="primary grow" disabled={!timesOk}>Send request</button>
         </div>
       </form>
     </div>

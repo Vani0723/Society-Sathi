@@ -54,4 +54,18 @@ public class User {
     private AccountStatus status = AccountStatus.ACTIVE;
 
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    /** For sign-up verification and password reset codes. */
+    @Column(unique = true, length = 120)
+    private String email;
+
+    @Column(columnDefinition = "boolean default false not null")
+    private boolean emailVerified;
+
+    /** Set when the admin creates the account with a temporary password sent by SMS. */
+    @Column(columnDefinition = "boolean default false not null")
+    private boolean mustChangePassword;
+
+    /** The temporary password stops working after this. */
+    private LocalDateTime tempPasswordExpiresAt;
 }

@@ -4,7 +4,7 @@ import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
 
 export function AccountPill({ status }) {
-  const map = { ACTIVE: ['Active', 'green'], PENDING: ['Pending', 'orange'], DISABLED: ['Disabled', 'red'] }
+  const map = { ACTIVE: ['Active', 'green'], PENDING: ['Pending', 'orange'], DISABLED: ['Disabled', 'red'], UNVERIFIED: ['Email not confirmed', 'grey'] }
   const [label, color] = map[status] ?? [status, 'grey']
   return <span className={`pill ${color}`}>{label}</span>
 }

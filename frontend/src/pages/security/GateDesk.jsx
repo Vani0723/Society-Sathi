@@ -21,6 +21,7 @@ function ScanResultCard({ r, onNext }) {
       <div className="small">
         {entry ? `In at ${fmtTime(r.log.entryTime)}` : `In ${fmtTime(r.log.entryTime)} → out ${fmtTime(r.log.exitTime)} (${duration(r.log.entryTime, r.log.exitTime)})`}
       </div>
+      {r.warning && <div className="warn">⏰ {r.warning}</div>}
       <div className="small muted">Check that this is the person in front of you.</div>
       <button className="primary small" onClick={onNext}>Scan next</button>
     </div>

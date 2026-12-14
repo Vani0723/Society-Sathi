@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox, Pill } from '../../components/ui.jsx'
-import { catLabel, duration, fmtDate, fmtTime } from '../../format.js'
+import { catLabel, duration, fmtDate, fmtTime, visitText } from '../../format.js'
 
 export default function ResidentHome() {
   const { data, error, loading } = useApi('/resident/my-staff', { pollMs: 60000, live: ['notification'] })
@@ -25,7 +25,7 @@ export default function ResidentHome() {
             <div className="row between">
               <div>
                 <div className="title">{e.staff.name}</div>
-                <div className="small muted">{catLabel(e.staff.category)} · {e.timing || 'no timing set'}</div>
+                <div className="small muted">{catLabel(e.staff.category)} · {visitText(e) || 'no timing set'}</div>
               </div>
               <Pill status={status} />
             </div>

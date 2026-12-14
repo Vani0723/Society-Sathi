@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api.js'
 import { ErrorBox } from '../../components/ui.jsx'
 import { CATEGORIES } from '../../format.js'
-import { AvailabilityFields, RateFields } from '../../components/StaffFields.jsx'
+import { AvailabilityFields, CapacityFields, RateFields } from '../../components/StaffFields.jsx'
 
 export default function StaffProfile() {
   const [form, setForm] = useState(null)
@@ -20,6 +20,7 @@ export default function StaffProfile() {
           hometown: p.hometown ?? '', about: p.about ?? '',
           availableForWork: p.availableForWork, societyIds: p.societies.map((x) => x.id),
           workingDays: p.workingDays, freeSlots: p.freeSlots,
+          maxFlats: p.maxFlats ?? '', maxJobsPerDay: p.maxJobsPerDay ?? '',
         })
       })
       .catch((e) => setError(e.message))
@@ -41,6 +42,7 @@ export default function StaffProfile() {
         body: {
           ...form, experienceYears: num(form.experienceYears), expectedMonthlyRate: num(form.expectedMonthlyRate),
           dailyRate: num(form.dailyRate), perVisitRate: num(form.perVisitRate),
+          maxFlats: num(form.maxFlats), maxJobsPerDay: num(form.maxJobsPerDay),
         },
       })
       setError(null)
@@ -66,6 +68,7 @@ export default function StaffProfile() {
         <RateFields form={form} set={set} />
         <AvailabilityFields workingDays={form.workingDays} freeSlots={form.freeSlots}
           onChange={(v) => { setSaved(false); setForm({ ...form, ...v }) }} />
+        <CapacityFields category={form.category} form={form} set={set} />
         <label>Hometown<input value={form.hometown} onChange={set('hometown')} /></label>
         <label>About me<textarea rows={3} value={form.about} onChange={set('about')} /></label>
         <fieldset>

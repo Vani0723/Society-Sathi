@@ -82,6 +82,12 @@ public class StaffService {
         p.setAvailableForWork(req.availableForWork());
         p.setDailyRate(req.dailyRate());
         p.setPerVisitRate(req.perVisitRate());
+        if (req.maxFlats() != null) {
+            p.setMaxFlats(req.maxFlats());
+        }
+        if (req.maxJobsPerDay() != null) {
+            p.setMaxJobsPerDay(req.maxJobsPerDay());
+        }
         if (req.workingDays() != null) {
             p.setWorkingDaySet(req.workingDays());
         }

@@ -26,6 +26,13 @@ public class CurrentUser {
         if (u.getStatus() == AccountStatus.DISABLED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your account has been disabled by your society admin");
         }
+        if (u.getStatus() == AccountStatus.UNVERIFIED) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Please confirm your email first.", "EMAIL_NOT_VERIFIED");
+        }
+        if (u.isMustChangePassword()) {
+            // Enforced here, not just in the app: a temporary password from an SMS opens nothing but this step.
+            throw new ApiException(HttpStatus.FORBIDDEN, "Please set your own password first.", "PASSWORD_CHANGE_REQUIRED");
+        }
         return u;
     }
 

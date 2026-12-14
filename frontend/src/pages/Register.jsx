@@ -5,16 +5,18 @@ import { useAuth } from '../auth.jsx'
 import { ErrorBox } from '../components/ui.jsx'
 import AuthShell from '../components/AuthShell.jsx'
 import { CATEGORIES, WEEKDAYS } from '../format.js'
-import { AvailabilityFields, RateFields } from '../components/StaffFields.jsx'
+import { AvailabilityFields, CapacityFields, RateFields } from '../components/StaffFields.jsx'
+import VerifyEmail from '../components/VerifyEmail.jsx'
 
 export default function Register() {
   const { register } = useAuth()
   const [societies, setSocieties] = useState([])
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [verification, setVerification] = useState(null)
   const [form, setForm] = useState({
-    role: 'RESIDENT', name: '', phone: '', password: '',
-    societyId: '', flatNumber: '',
+    role: 'RESIDENT', name: '', phone: '', password: '', email: '',
+    societyId: '', flatNumber: '', maxFlats: '', maxJobsPerDay: '',
     category: 'COOK', experienceYears: '', expectedMonthlyRate: '', dailyRate: '', perVisitRate: '', hometown: '', skills: '', societyIds: [],
     workingDays: WEEKDAYS.slice(0, 6), freeSlots: ['MORNING', 'EVENING'],
   })
@@ -31,14 +33,18 @@ export default function Register() {
     setError(null)
     const num = (v) => (v === '' ? null : Number(v))
     try {
-      await register({
+      const res = await register({
         ...form,
+        email: form.role === 'RESIDENT' ? form.email.trim() : null,
         societyId: num(form.societyId),
         experienceYears: num(form.experienceYears),
         expectedMonthlyRate: num(form.expectedMonthlyRate),
         dailyRate: num(form.dailyRate),
         perVisitRate: num(form.perVisitRate),
+        maxFlats: num(form.maxFlats),
+        maxJobsPerDay: num(form.maxJobsPerDay),
       })
+      if (res.verification) { setVerification(res.verification); setBusy(false) }
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -46,8 +52,15 @@ export default function Register() {
   }
 
   const isStaff = form.role === 'STAFF'
+  if (verification) {
+    return (
+      <AuthShell title="Check your email" subtitle="One last step and you're in.">
+        <VerifyEmail verification={verification} onBack={() => setVerification(null)} />
+      </AuthShell>
+    )
+  }
   return (
-    <AuthShell title="Create your account" subtitle="It takes a minute. Residents are approved by their society admin.">
+    <AuthShell title="Create your account" subtitle="It takes a minute.">
       <form className="card" onSubmit={submit}>
         <div className="segmented">
           <button type="button" className={!isStaff ? 'on' : ''} onClick={() => setForm({ ...form, role: 'RESIDENT' })}>I live in a society</button>
@@ -67,6 +80,9 @@ export default function Register() {
               </select>
             </label>
             <label>Flat number<input value={form.flatNumber} onChange={set('flatNumber')} placeholder="e.g. A-101" required /></label>
+            <label>Email<span className="hint">we'll send a code to confirm it's you</span>
+              <input type="email" value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" required />
+            </label>
           </>
         ) : (
           <>
@@ -79,6 +95,7 @@ export default function Register() {
             <label>Experience (years)<input type="number" min={0} value={form.experienceYears} onChange={set('experienceYears')} /></label>
             <RateFields form={form} set={set} />
             <AvailabilityFields workingDays={form.workingDays} freeSlots={form.freeSlots} onChange={(v) => setForm({ ...form, ...v })} />
+            <CapacityFields category={form.category} form={form} set={set} />
             <label>Hometown<input value={form.hometown} onChange={set('hometown')} /></label>
             <fieldset>
               <legend>Societies where you work / can work</legend>
@@ -94,7 +111,7 @@ export default function Register() {
         <ErrorBox error={error} />
         <button className="primary" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
         <p className="muted small">Already registered? <Link to="/login">Log in</Link></p>
-        {!isStaff && <p className="muted small">Your society admin will approve your account before you can use the app.</p>}
+        {!isStaff && <p className="muted small">Moving in? Your society office can also create your account and SMS you a password.</p>}
         <p className="muted small">Security guards: your society admin creates your account.</p>
       </form>
     </AuthShell>

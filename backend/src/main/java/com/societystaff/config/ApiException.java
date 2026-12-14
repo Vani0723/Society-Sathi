@@ -8,9 +8,17 @@ public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
 
+    /** Machine-readable reason the app reacts to, e.g. EMAIL_NOT_VERIFIED. Usually null. */
+    private final String code;
+
     public ApiException(HttpStatus status, String message) {
+        this(status, message, null);
+    }
+
+    public ApiException(HttpStatus status, String message, String code) {
         super(message);
         this.status = status;
+        this.code = code;
     }
 
     public static ApiException notFound(String what) {
