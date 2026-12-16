@@ -91,3 +91,39 @@ export function visitText(e) {
 /** Cooks and maids 7 AM – 9 PM, repair workers 9 AM – 9 PM (the server checks the same rule). */
 export const isRepair = (category) => category !== 'COOK' && category !== 'MAID'
 export const workWindow = (category) => (isRepair(category) ? ['09:00', '21:00'] : ['07:00', '21:00'])
+
+/** The three ways to book someone: [type, label, rate field on StaffDto, unit]. */
+export const BOOKING_TYPES = [
+  ['REGULAR', 'Monthly', 'expectedMonthlyRate', 'month'],
+  ['TEMPORARY', 'Per day', 'dailyRate', 'day'],
+  ['ONE_TIME', 'Per visit', 'perVisitRate', 'visit'],
+]
+const bookingType = (type) => BOOKING_TYPES.find(([k]) => k === type)
+
+/** The staff member's own rate for a booking type, or null if they don't offer it. */
+export const rateFor = (staff, type) => staff[bookingType(type)?.[2]] ?? null
+export const rateUnit = (type) => bookingType(type)?.[3]
+export const typeLabel = (type) => bookingType(type)?.[1]
+
+/**
+ * Why `staff` can't be booked as `type` starting on `day` (an entry of staff.nextDays), or null if they can.
+ * Same rules the server applies; for dates beyond the 7 days shown, the server decides.
+ */
+export function unavailableReason(staff, day, type) {
+  const first = staff.name.split(' ')[0]
+  if (!staff.availableForWork) return `${first} isn't taking new work right now`
+  if (type && rateFor(staff, type) == null) return `${first} doesn't offer ${typeLabel(type).toLowerCase()} work`
+  if (!day) return null
+  if (day.status === 'ON_LEAVE') return `${first} is on leave on ${fmtWeekday(day.date)}`
+  if (day.status === 'OFF_DAY') return `${first} doesn't work on ${fmtWeekday(day.date)} (weekly off)`
+  if (type === 'ONE_TIME' && day.jobsTaken >= staff.maxJobsPerDay) {
+    return `${first} already has ${staff.maxJobsPerDay} job${staff.maxJobsPerDay === 1 ? '' : 's'} on ${fmtWeekday(day.date)}, their limit`
+  }
+  if (type && type !== 'ONE_TIME' && day.flatsTaken >= staff.maxFlats) {
+    return `${first} already works for ${staff.maxFlats} flats on ${fmtWeekday(day.date)}, their limit`
+  }
+  return null
+}
+
+/** A day is selectable if at least one booking type is possible on it. */
+export const dayOpen = (staff, day) => BOOKING_TYPES.some(([t]) => !unavailableReason(staff, day, t))

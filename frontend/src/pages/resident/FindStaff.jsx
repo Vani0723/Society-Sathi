@@ -7,8 +7,8 @@ import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox } from '../../components/ui.jsx'
 import { Capacity, FreeSlots, Rates, WeekStrip } from '../../components/StaffFields.jsx'
 import {
-  CATEGORIES, STATUS_COLOR, WEEKDAY_SHORT, fmtClock, fmtDate, fmtWeekday, isoDay, isRepair, money, statusText,
-  workWindow, workingDaysBetween,
+  CATEGORIES, STATUS_COLOR, WEEKDAY_SHORT, fmtClock, fmtDate, fmtWeekday, isoDay, isRepair, money,
+  workWindow, workingDaysBetween, BOOKING_TYPES, dayOpen, rateFor, rateUnit, typeLabel, unavailableReason,
 } from '../../format.js'
 import { initials } from '../Profile.jsx'
 
@@ -54,68 +54,105 @@ export default function FindStaff() {
 
       <ul className="list grid">
         {data?.map((s) => (
-          <li key={s.id} className={`card staff-card ${s.statusOnDate !== 'AVAILABLE' ? 'dim' : ''}`}>
-            <div className="staff-top">
-              <span className="avatar mid">{initials(s.name)}</span>
-              <div className="grow">
-                <div className="title">{s.name} {s.verified && <span className="verified" title={`ID verified by ${s.verifiedBy}`}><Ic as={Check} /> Verified</span>}</div>
-                <div className="small muted">
-                  <CatLabel c={s.category} />{s.experienceYears != null && ` · ${s.experienceYears} yrs`}{s.hometown && ` · ${s.hometown}`}
-                </div>
-              </div>
-            </div>
-
-            <div className={`day-status ${STATUS_COLOR[s.statusOnDate]}`}>{statusText(s, date)}</div>
-            <Capacity staff={s} dateLabel={`on ${fmtDate(date)}`} />
-
-            <Rates staff={s} highlight={['COOK', 'MAID'].includes(s.category) ? 'REGULAR' : 'ONE_TIME'} />
-
-            <div>
-              <div className="small muted strip-label">Next 7 days from {fmtDate(date)}</div>
-              <WeekStrip days={s.nextDays} />
-            </div>
-            <FreeSlots slots={s.freeSlots} />
-            {s.workingDays.length < 7 && (
-              <div className="small muted">Weekly off: {Object.keys(WEEKDAY_SHORT).filter((d) => !s.workingDays.includes(d)).map((d) => WEEKDAY_SHORT[d]).join(', ')}</div>
-            )}
-            {s.skills && <div className="small with-ic"><Ic as={ListChecks} />{s.skills}</div>}
-            <div className="small muted">Works in: {s.societies.map((x) => x.name).join(', ') || '—'}</div>
-
-            <button className="primary" onClick={() => setBooking(s)}>Request {s.name.split(' ')[0]}</button>
-          </li>
+          // key includes the searched date, so a new search starts each card fresh
+          <StaffCard key={`${s.id}-${date}`} s={s} date={date} preferType={preferType} onRequest={setBooking} />
         ))}
       </ul>
 
       {booking && (
-        <BookingSheet staff={booking} date={date} preferType={preferType} onClose={() => setBooking(null)}
-          onDone={() => { setBooking(null); setDone(`Request sent to ${booking.name}. You'll get an alert when they reply.`) }} />
+        <BookingSheet staff={booking.staff} date={booking.date} type={booking.type} onClose={() => setBooking(null)}
+          onDone={() => { setBooking(null); setDone(`Request sent to ${booking.staff.name}. You'll get an alert when they reply.`) }} />
       )}
     </>
   )
 }
 
-function BookingSheet({ staff, date, preferType, onClose, onDone }) {
+/**
+ * One provider's card. Its date and price choice live in its own state, so cards never affect each other.
+ * The selected price is derived from the selected type (not stored twice), so they can't disagree.
+ */
+function StaffCard({ s, date, preferType, onRequest }) {
+  const first = s.name.split(' ')[0]
+  const dayOf = (iso) => s.nextDays?.find((d) => d.date === iso)
+  const [selectedDate, setSelectedDate] = useState(date)
+  const day = dayOf(selectedDate)
+  const [selectedPricingType, setSelectedPricingType] = useState(() => {
+    const wanted = preferType ?? (isRepair(s.category) ? 'ONE_TIME' : 'REGULAR')
+    if (!unavailableReason(s, day, wanted)) return wanted
+    return BOOKING_TYPES.map(([t]) => t).find((t) => !unavailableReason(s, day, t)) ?? wanted
+  })
+  const selectedPrice = rateFor(s, selectedPricingType)
+  const problem = unavailableReason(s, day, selectedPricingType)
+  // Capacity for the selected day, not just the searched one.
+  const load = day ? { ...s, flatsTaken: day.flatsTaken, jobsOnDate: day.jobsTaken } : s
+
+  return (
+    <li className={`card staff-card ${problem ? 'dim' : ''}`}>
+      <div className="staff-top">
+        <span className="avatar mid">{initials(s.name)}</span>
+        <div className="grow">
+          <div className="title">{s.name} {s.verified && <span className="verified" title={`ID verified by ${s.verifiedBy}`}><Ic as={Check} /> Verified</span>}</div>
+          <div className="small muted">
+            <CatLabel c={s.category} />{s.experienceYears != null && ` · ${s.experienceYears} yrs`}{s.hometown && ` · ${s.hometown}`}
+          </div>
+        </div>
+      </div>
+
+      {problem
+        ? <div className={`day-status ${day && day.status !== 'AVAILABLE' ? STATUS_COLOR[day.status] : 'red'}`}>Unavailable: {problem}</div>
+        : <div className="day-status green">Available on {fmtWeekday(selectedDate)}</div>}
+      <Capacity staff={load} dateLabel={`on ${fmtDate(selectedDate)}`} />
+
+      <Rates staff={s} selected={selectedPricingType} onSelect={setSelectedPricingType}
+        isOpen={(t) => !unavailableReason(s, day, t)} />
+
+      <div>
+        <div className="small muted strip-label">Next 7 days from {fmtDate(date)} · tap a day</div>
+        <WeekStrip days={s.nextDays} selected={selectedDate} onSelect={setSelectedDate} isOpen={(d) => dayOpen(s, d)} />
+      </div>
+      <FreeSlots slots={s.freeSlots} />
+      {s.workingDays.length < 7 && (
+        <div className="small muted">Weekly off: {Object.keys(WEEKDAY_SHORT).filter((d) => !s.workingDays.includes(d)).map((d) => WEEKDAY_SHORT[d]).join(', ')}</div>
+      )}
+      {s.skills && <div className="small with-ic"><Ic as={ListChecks} />{s.skills}</div>}
+      <div className="small muted">Works in: {s.societies.map((x) => x.name).join(', ') || '—'}</div>
+
+      <div className="booking-pick small">
+        {fmtWeekday(selectedDate)} · {typeLabel(selectedPricingType)}{' '}
+        {selectedPrice != null && <b>{money(selectedPrice)}/{rateUnit(selectedPricingType)}</b>}
+      </div>
+      <button className="primary" disabled={!!problem}
+        title={problem ?? undefined}
+        onClick={() => onRequest({ staff: s, date: selectedDate, type: selectedPricingType })}>
+        Request {first}
+      </button>
+    </li>
+  )
+}
+
+function BookingSheet({ staff, date, type, onClose, onDone }) {
   const repair = isRepair(staff.category)
-  const flatsFull = staff.flatsTaken >= staff.maxFlats
-  const jobsFull = staff.jobsOnDate >= staff.maxJobsPerDay
   const [from, to] = workWindow(staff.category)
-  const firstType = repair || flatsFull ? 'ONE_TIME' : preferType ?? 'REGULAR'
   const [form, setForm] = useState({
-    type: firstType, startDate: date, endDate: firstType === 'ONE_TIME' ? date : '', timing: '', note: '',
+    type, startDate: date, endDate: type === 'ONE_TIME' ? date : '', timing: '', note: '',
     visitTime: repair ? '10:00' : staff.category === 'COOK' ? '08:00' : '09:00', secondVisitTime: '',
   })
   const [error, setError] = useState(null)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
   const inHours = (t) => !t || (t >= from && t <= to)
   const timesOk = inHours(form.visitTime) && inHours(form.secondVisitTime)
+  const day = staff.nextDays?.find((d) => d.date === form.startDate)
+  const problem = unavailableReason(staff, day, form.type)
+  const price = rateFor(staff, form.type)
 
   const submit = async (e) => {
     e.preventDefault()
+    if (problem || price == null) return
     try {
       await api('/engagements', {
         method: 'POST',
         body: {
-          ...form, staffId: staff.id, endDate: form.endDate || null,
+          ...form, staffId: staff.id, endDate: form.endDate || null, price,
           secondVisitTime: form.type === 'ONE_TIME' ? null : form.secondVisitTime || null,
         },
       })
@@ -124,8 +161,6 @@ function BookingSheet({ staff, date, preferType, onClose, onDone }) {
       setError(err.message)
     }
   }
-
-  const startStatus = staff.nextDays?.find((d) => d.date === form.startDate)?.status
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -138,20 +173,18 @@ function BookingSheet({ staff, date, preferType, onClose, onDone }) {
 
         <div className="field-label">How do you want to book?</div>
         <div className="plan-list book-types" role="radiogroup" aria-label="Booking type">
-          {[
-            ['REGULAR', 'Monthly', staff.expectedMonthlyRate, 'month', 'Regular work'],
-            ['TEMPORARY', 'Per day', staff.dailyRate, 'day', 'For a few days'],
-            ['ONE_TIME', 'Per visit', staff.perVisitRate, 'visit', 'One visit'],
-          ].map(([k, label, rate, unit, hint]) => {
-            const blocked = k !== 'ONE_TIME' && flatsFull
+          {BOOKING_TYPES.map(([k, label, , unit]) => {
+            const rate = rateFor(staff, k)
+            const blocked = !!unavailableReason(staff, day, k)
+            const hint = { REGULAR: 'Regular work', TEMPORARY: 'For a few days', ONE_TIME: 'One visit' }[k]
             return (
               <button type="button" key={k} role="radio" aria-checked={form.type === k}
-                className={`plan ${form.type === k ? 'on' : ''}`} disabled={blocked}
-                title={blocked ? `Already works for ${staff.maxFlats} flats, their limit` : undefined}
+                className={`plan ${form.type === k ? 'on' : ''}`} disabled={blocked && form.type !== k}
+                title={blocked ? unavailableReason(staff, day, k) : undefined}
                 onClick={() => setForm({ ...form, type: k, endDate: k === 'ONE_TIME' ? form.startDate : k === 'REGULAR' ? '' : form.endDate })}>
                 <span className="plan-name">{label}</span>
                 <b>{rate != null ? money(rate) : '—'}</b>
-                <span className="plan-hint">{blocked ? 'Fully booked' : rate != null ? `per ${unit}` : 'ask price'}</span>
+                <span className="plan-hint">{rate == null ? 'not offered' : blocked ? 'not available' : `per ${unit}`}</span>
                 <span className="plan-hint muted">{hint}</span>
               </button>
             )
@@ -170,16 +203,7 @@ function BookingSheet({ staff, date, preferType, onClose, onDone }) {
           )}
         </div>
 
-        {startStatus && startStatus !== 'AVAILABLE' && (
-          <div className="warn"><Ic as={TriangleAlert} /> {staff.name.split(' ')[0]} is {startStatus === 'OFF_DAY' ? `off on ${fmtWeekday(form.startDate)}` : startStatus === 'ON_LEAVE' ? 'on leave that day' : 'fully booked'}. You can still ask.</div>
-        )}
-
-        {flatsFull && form.type === 'ONE_TIME' && !repair && (
-          <div className="small muted">{staff.name.split(' ')[0]} already works for {staff.maxFlats} flats (their limit), so only one-time visits are possible.</div>
-        )}
-        {form.type === 'ONE_TIME' && jobsFull && form.startDate === date && (
-          <div className="warn"><Ic as={TriangleAlert} /> {staff.name.split(' ')[0]} already has {staff.maxJobsPerDay} job{staff.maxJobsPerDay === 1 ? '' : 's'} on {fmtWeekday(date)}, their limit. Pick another day.</div>
-        )}
+        {problem && <div className="warn"><Ic as={TriangleAlert} /> {problem}. Choose another date or option.</div>}
 
         <Estimate staff={staff} form={form} />
 
@@ -201,7 +225,7 @@ function BookingSheet({ staff, date, preferType, onClose, onDone }) {
         <ErrorBox error={error} />
         <div className="row gap">
           <button type="button" className="secondary grow" onClick={onClose}>Cancel</button>
-          <button className="primary grow" disabled={!timesOk}>Send request</button>
+          <button className="primary grow" disabled={!timesOk || !!problem || price == null}>Send request</button>
         </div>
       </form>
     </div>

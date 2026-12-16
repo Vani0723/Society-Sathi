@@ -110,7 +110,8 @@ public final class Dtos {
     /** Availability of a staff member on one date. */
     public enum DayStatus { AVAILABLE, OFF_DAY, ON_LEAVE, FULLY_BOOKED }
 
-    public record DayAvailability(LocalDate date, DayStatus status) {
+    /** One day of the 7-day strip: overall status, plus flats and one-time jobs already taken that day. */
+    public record DayAvailability(LocalDate date, DayStatus status, int flatsTaken, int jobsTaken) {
     }
 
     public record StaffProfileUpdate(
@@ -146,7 +147,9 @@ public final class Dtos {
                                     @NotNull LocalDate startDate, LocalDate endDate,
                                     @Size(max = 100) String timing, @Size(max = 1000) String note,
                                     Boolean alreadyWorking,
-                                    java.time.LocalTime visitTime, java.time.LocalTime secondVisitTime) {
+                                    java.time.LocalTime visitTime, java.time.LocalTime secondVisitTime,
+                                    // the rate the resident saw for this booking type; checked against the staff's current rate
+                                    @Min(0) Integer price) {
     }
 
     public record EngagementDto(Long id, EngagementType type, EngagementStatus status,
@@ -154,7 +157,8 @@ public final class Dtos {
                                 Long residentId, String residentName, String residentPhone,
                                 String flatNumber, String societyName, StaffDto staff,
                                 LocalDateTime createdAt,
-                                java.time.LocalTime visitTime, java.time.LocalTime secondVisitTime) {
+                                java.time.LocalTime visitTime, java.time.LocalTime secondVisitTime,
+                                Integer rate) {
     }
 
     // ---------- gate ----------

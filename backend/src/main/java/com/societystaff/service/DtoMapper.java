@@ -59,7 +59,7 @@ public class DtoMapper {
         List<DayAvailability> week = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
             LocalDate d = day.plusDays(i);
-            week.add(new DayAvailability(d, statusOn(p, load, d)));
+            week.add(new DayAvailability(d, statusOn(p, load, d), flatsOn(load.active(), d), jobsOn(load.active(), d)));
         }
         User u = p.getUser();
         return new StaffDto(p.getId(), u.getId(), u.getName(), includePhone ? u.getPhone() : null,
@@ -166,7 +166,7 @@ public class DtoMapper {
         return new EngagementDto(e.getId(), e.getType(), e.getStatus(), e.getStartDate(), e.getEndDate(),
                 e.getTiming(), e.getNote(), r.getId(), r.getName(), shareContacts ? r.getPhone() : null,
                 r.getFlatNumber(), r.getSociety() == null ? null : r.getSociety().getName(),
-                staff(e.getStaff(), shareContacts), e.getCreatedAt(), e.getVisitTime(), e.getSecondVisitTime());
+                staff(e.getStaff(), shareContacts), e.getCreatedAt(), e.getVisitTime(), e.getSecondVisitTime(), e.getRate());
     }
 
     public GateLogDto gateLog(GateLog g) {

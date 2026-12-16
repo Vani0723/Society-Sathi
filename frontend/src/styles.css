@@ -581,3 +581,19 @@ a.pill { text-decoration: none; }
 .book-types .plan.on { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 194, 17, .25); }
 .book-types .plan.on b { color: var(--text); }
 .book-types .plan:disabled { opacity: .45; cursor: not-allowed; }
+
+/* staff cards: selectable days and price options */
+.week-strip .day.pick { font: inherit; font-size: .68rem; padding: .3rem 0; cursor: pointer; transition: transform .1s, box-shadow .15s, border-color .15s; }
+.week-strip .day.pick:hover:not(:disabled) { box-shadow: 0 2px 8px rgba(31, 36, 33, .12); transform: translateY(-1px); }
+.week-strip .day.pick.selected { border-color: #1f2421; box-shadow: 0 0 0 2px var(--accent); }
+.week-strip .day.pick:disabled { cursor: not-allowed; opacity: .55; }
+.week-strip .day.pick.selected:disabled { opacity: 1; }
+.rate.pick { font: inherit; font-size: .82rem; padding: .32rem .7rem; cursor: pointer; border: 1.5px solid var(--line); background: #fff; }
+.rate.pick:hover:not(:disabled) { border-color: #b8beb9; }
+.rate.pick.hl { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 194, 17, .25); }
+.rate.pick.hl b { color: var(--text); }
+.rate.pick:disabled { cursor: not-allowed; opacity: .45; }
+.booking-pick { margin-top: auto; color: var(--muted); }
+.booking-pick b { color: var(--text); }
+.staff-card > .booking-pick + button.primary { margin-top: 0; }
+.book-types .plan.on:disabled { opacity: 1; }

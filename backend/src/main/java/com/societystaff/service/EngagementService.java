@@ -56,7 +56,20 @@ public class EngagementService {
         if (req.type() == EngagementType.ONE_TIME && req.secondVisitTime() != null) {
             throw ApiException.badRequest("A one-time job has one visit time");
         }
+        Integer rate = rateFor(staff, req.type());
         if (!existing) {
+            checkAvailable(staff, req.type(), req.startDate());
+            if (rate == null) {
+                throw ApiException.badRequest("%s doesn't offer %s work. Pick another option."
+                        .formatted(staff.getUser().getName(), PLAN.get(req.type())));
+            }
+            if (req.price() == null) {
+                throw ApiException.badRequest("Please choose a price option");
+            }
+            if (!req.price().equals(rate)) {
+                throw ApiException.conflict("%s's %s rate is now %s. Please check and send again."
+                        .formatted(staff.getUser().getName(), PLAN.get(req.type()), "₹" + rate));
+            }
             // Someone who already works for the resident is confirmed even when "full": they are already counted in real life.
             ensureRoom(staff, req.type(), req.startDate(), req.endDate(), false);
         }
@@ -70,6 +83,7 @@ public class EngagementService {
         e.setNote(req.note());
         e.setVisitTime(req.visitTime());
         e.setSecondVisitTime(req.secondVisitTime());
+        e.setRate(rate);
         engagements.save(e);
 
         if (existing) {
@@ -143,6 +157,33 @@ public class EngagementService {
     private static void checkTime(StaffProfile staff, LocalTime t) {
         if (t != null && !WorkHours.allows(staff.getCategory(), t)) {
             throw ApiException.badRequest(WorkHours.describe(staff.getCategory()) + ". Please pick a time in between.");
+        }
+    }
+
+    private static final java.util.Map<EngagementType, String> PLAN = java.util.Map.of(
+            EngagementType.REGULAR, "monthly", EngagementType.TEMPORARY, "per-day", EngagementType.ONE_TIME, "per-visit");
+
+    /** The staff member's own rate for a booking type: monthly, per day or per visit. */
+    static Integer rateFor(StaffProfile s, EngagementType type) {
+        return switch (type) {
+            case REGULAR -> s.getExpectedMonthlyRate();
+            case TEMPORARY -> s.getDailyRate();
+            case ONE_TIME -> s.getPerVisitRate();
+        };
+    }
+
+    /** No requests starting on a day they are on leave, off, or not taking new work. Limits are checked by ensureRoom. */
+    private void checkAvailable(StaffProfile staff, EngagementType type, LocalDate start) {
+        String name = staff.getUser().getName();
+        if (!staff.isAvailableForWork()) {
+            throw ApiException.conflict(name + " isn't taking new work right now. Try someone else.");
+        }
+        if (mapper.leaveOn(staff, start).isPresent()) {
+            throw ApiException.badRequest("%s is on leave on %s. Pick another date.".formatted(name, DAY.format(start)));
+        }
+        if (!staff.getWorkingDaySet().contains(start.getDayOfWeek())) {
+            throw ApiException.badRequest("%s doesn't work on %ss. Pick another date.".formatted(name,
+                    start.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)));
         }
     }
 

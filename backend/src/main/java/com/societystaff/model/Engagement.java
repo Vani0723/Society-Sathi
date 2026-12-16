@@ -49,6 +49,9 @@ public class Engagement {
     /** Optional second daily visit, e.g. a cook for lunch and dinner. */
     private java.time.LocalTime secondVisitTime;
 
+    /** Agreed rate in rupees for the booking type (per month, per day or per visit), fixed when the request is made. */
+    private Integer rate;
+
     @Column(length = 1000)
     private String note;
 

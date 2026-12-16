@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox, Pill } from '../../components/ui.jsx'
-import { fmtDate, fmtDateTime, fmtTime, isoDay, visitText } from '../../format.js'
+import { fmtDate, fmtDateTime, fmtTime, isoDay, visitText, money, rateUnit } from '../../format.js'
 
 export default function StaffHome() {
   const jobs = useApi('/engagements/mine', { pollMs: 60000, live: ['notification'] })
@@ -37,6 +37,7 @@ export default function StaffHome() {
             <div className="small">
               <b>{e.type.toLowerCase().replace('_', '-')}</b> · {fmtDate(e.startDate)} → {e.endDate ? fmtDate(e.endDate) : 'ongoing'}
               {visitText(e) && ` · ${visitText(e)}`}
+              {e.rate != null && <> · <b>{money(e.rate)}/{rateUnit(e.type)}</b></>}
             </div>
             {e.note && <div className="small note">“{e.note}”</div>}
             <div className="row gap">

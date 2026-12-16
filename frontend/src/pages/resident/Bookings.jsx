@@ -3,7 +3,7 @@ import { CatLabel, Ic } from '../../components/icons.jsx'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks.js'
 import { Empty, ErrorBox, Pill } from '../../components/ui.jsx'
-import { fmtDate, visitText } from '../../format.js'
+import { fmtDate, visitText, money, rateUnit, typeLabel } from '../../format.js'
 
 /** All bookings: shared by residents and staff (staff see the resident side). */
 export default function Bookings() {
@@ -26,7 +26,7 @@ export default function Bookings() {
             <div className="row between">
               <div>
                 <div className="title">{e.staff.name}</div>
-                <div className="small muted"><CatLabel c={e.staff.category} /> · {e.type.toLowerCase().replace('_', '-')}</div>
+                <div className="small muted"><CatLabel c={e.staff.category} /> · {typeLabel(e.type)}{e.rate != null && ` · ${money(e.rate)}/${rateUnit(e.type)}`}</div>
               </div>
               <Pill status={e.status} />
             </div>

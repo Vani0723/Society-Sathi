@@ -51,38 +51,73 @@ export function AvailabilityFields({ workingDays, freeSlots, onChange }) {
 }
 
 /** "₹3,000/month · ₹150/day · ₹250/visit". The rate that fits `highlight` (booking type) is emphasised. */
-export function Rates({ staff, highlight }) {
+/**
+ * The staff member's rates. Read-only by default; with `onSelect` each rate is a button and
+ * `selected` is the chosen booking type (one at a time). `isOpen(type)` says whether it can be picked.
+ */
+export function Rates({ staff, highlight, selected, onSelect, isOpen = () => true }) {
   const items = [
-    ['REGULAR', staff.expectedMonthlyRate, 'month'],
-    ['TEMPORARY', staff.dailyRate, 'day'],
-    ['ONE_TIME', staff.perVisitRate, 'visit'],
+    ['REGULAR', staff.expectedMonthlyRate, 'month', 'Monthly'],
+    ['TEMPORARY', staff.dailyRate, 'day', 'Per day'],
+    ['ONE_TIME', staff.perVisitRate, 'visit', 'Per visit'],
   ].filter(([, v]) => v != null)
   if (!items.length) return <div className="small muted">Rates not listed. Discuss directly.</div>
+  if (!onSelect) {
+    return (
+      <div className="rates">
+        {items.map(([type, v, unit]) => (
+          <span key={type} className={`rate ${highlight === type ? 'hl' : ''}`}>
+            <b>{money(v)}</b>/{unit}
+          </span>
+        ))}
+      </div>
+    )
+  }
   return (
-    <div className="rates">
-      {items.map(([type, v, unit]) => (
-        <span key={type} className={`rate ${highlight === type ? 'hl' : ''}`}>
-          <b>{money(v)}</b>/{unit}
-        </span>
-      ))}
+    <div className="rates" role="radiogroup" aria-label="Price option">
+      {items.map(([type, v, unit, label]) => {
+        const open = isOpen(type)
+        return (
+          <button type="button" key={type} role="radio" aria-checked={selected === type}
+            className={`rate pick ${selected === type ? 'hl' : ''}`} disabled={!open}
+            title={open ? `${label}: ${money(v)} per ${unit}` : `${label} isn't possible on the selected date`}
+            onClick={() => onSelect(type)}>
+            <b>{money(v)}</b>/{unit}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
-/** 7 small day tiles from the searched date: green = available, grey = weekly off, orange = leave, red = fully booked. */
-export function WeekStrip({ days }) {
+/**
+ * 7 small day tiles from the searched date: green = available, grey = weekly off, orange = leave, red = fully booked.
+ * With `onSelect` each day is a button: `selected` is the chosen ISO date, `isOpen(day)` whether it can be picked.
+ */
+export function WeekStrip({ days, selected, onSelect, isOpen = () => true }) {
   if (!days?.length) return null
   const label = { AVAILABLE: 'Available', OFF_DAY: 'Weekly off', ON_LEAVE: 'On leave', FULLY_BOOKED: 'Fully booked' }
   return (
-    <div className="week-strip" aria-label="Availability for the next 7 days">
+    <div className="week-strip" role={onSelect ? 'radiogroup' : undefined} aria-label="Availability for the next 7 days">
       {days.map((d, i) => {
         const date = new Date(d.date)
-        return (
-          <div key={d.date} className={`day ${STATUS_COLOR[d.status]} ${i === 0 ? 'first' : ''}`}
-            title={`${date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}: ${label[d.status]}`}>
+        const title = `${date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}: ${label[d.status]}`
+        const inner = (
+          <>
             <span className="wd">{date.toLocaleDateString('en-IN', { weekday: 'narrow' })}</span>
             <span className="dn">{date.getDate()}</span>
-          </div>
+          </>
+        )
+        if (!onSelect) {
+          return <div key={d.date} className={`day ${STATUS_COLOR[d.status]} ${i === 0 ? 'first' : ''}`} title={title}>{inner}</div>
+        }
+        const open = isOpen(d)
+        return (
+          <button type="button" key={d.date} role="radio" aria-checked={selected === d.date} disabled={!open}
+            className={`day pick ${STATUS_COLOR[d.status]} ${selected === d.date ? 'selected' : ''}`}
+            title={open ? title : `${title}, can't be booked`} onClick={() => onSelect(d.date)}>
+            {inner}
+          </button>
         )
       })}
     </div>
