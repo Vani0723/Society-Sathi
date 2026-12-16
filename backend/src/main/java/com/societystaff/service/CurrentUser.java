@@ -30,7 +30,7 @@ public class CurrentUser {
             throw new ApiException(HttpStatus.FORBIDDEN, "Please confirm your email first.", "EMAIL_NOT_VERIFIED");
         }
         if (u.isMustChangePassword()) {
-            // Enforced here, not just in the app: a temporary password from an SMS opens nothing but this step.
+            // Enforced here, not just in the app: a temporary password from an email opens nothing but this step.
             throw new ApiException(HttpStatus.FORBIDDEN, "Please set your own password first.", "PASSWORD_CHANGE_REQUIRED");
         }
         return u;

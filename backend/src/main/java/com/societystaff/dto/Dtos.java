@@ -199,17 +199,17 @@ public final class Dtos {
             @NotBlank @Size(min = 6, max = 100) String password) {
     }
 
-    /** Admin adds a new resident; a temporary password goes to them by SMS. */
+    /** Admin adds a new resident; a temporary password goes to them by email. */
     public record CreateResidentRequest(
             @NotBlank @Size(max = 80) String name,
             @NotBlank @Pattern(regexp = "\\d{10}", message = "must be a 10-digit mobile number") String phone,
             @NotBlank @Size(max = 20) String flatNumber,
-            @Email(message = "doesn't look like an email address") @Size(max = 120) String email) {
+            @NotBlank @Email(message = "doesn't look like an email address") @Size(max = 120) String email) {
     }
 
-    /** demoPassword and smsText are only filled when SMS isn't set up, so the admin can pass them on. */
+    /** sentTo is set when the email went out; demoPassword and messageText only when it didn't, so the admin can pass them on. */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-    public record ResidentCredentials(UserDto user, boolean smsSent, String demoPassword, String smsText, LocalDateTime validUntil) {
+    public record ResidentCredentials(UserDto user, boolean emailSent, String sentTo, String demoPassword, String messageText, LocalDateTime validUntil) {
     }
 
     public record AdminSummary(String societyName, long pendingResidents, long residents, long guards,

@@ -111,7 +111,7 @@ export default function Register() {
         <ErrorBox error={error} />
         <button className="primary" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
         <p className="muted small">Already registered? <Link to="/login">Log in</Link></p>
-        {!isStaff && <p className="muted small">Moving in? Your society office can also create your account and SMS you a password.</p>}
+        {!isStaff && <p className="muted small">Moving in? Your society office can also create your account and email you a password.</p>}
         <p className="muted small">Security guards: your society admin creates your account.</p>
       </form>
     </AuthShell>

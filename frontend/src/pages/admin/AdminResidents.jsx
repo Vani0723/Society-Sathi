@@ -12,14 +12,14 @@ export default function AdminResidents() {
   const [q, setQ] = useState('')
   const [err, setErr] = useState(null)
   const [adding, setAdding] = useState(false)
-  const [creds, setCreds] = useState(null) // result of add / reset: SMS sent, or the password to pass on (demo)
+  const [creds, setCreds] = useState(null) // result of add / reset: email sent, or the password to pass on (demo)
 
   const act = async (path) => {
     try { await api(path, { method: 'POST' }); setErr(null); reload() } catch (e) { setErr(e.message) }
   }
 
   const resetPassword = async (u) => {
-    if (!confirm(`Send ${u.name} a new temporary password by SMS? Their old password stops working.`)) return
+    if (!confirm(`Send ${u.name} a new temporary password by email? Their old password stops working.`)) return
     try {
       setCreds(await api(`/admin/users/${u.id}/reset-password`, { method: 'POST' }))
       setErr(null)
@@ -64,7 +64,7 @@ export default function AdminResidents() {
   )
 }
 
-/** Login = mobile number; a temporary password goes out by SMS; they choose their own on first login. */
+/** Login = mobile number; a temporary password goes out by email; they choose their own on first login. */
 function AddResident({ onCancel, onDone }) {
   const [form, setForm] = useState({ name: '', phone: '', flatNumber: '', email: '' })
   const [error, setError] = useState(null)
@@ -75,50 +75,50 @@ function AddResident({ onCancel, onDone }) {
     e.preventDefault()
     setBusy(true)
     try {
-      onDone(await api('/admin/residents', { method: 'POST', body: { ...form, email: form.email.trim() || null } }))
+      onDone(await api('/admin/residents', { method: 'POST', body: { ...form, email: form.email.trim() } }))
     } catch (err) { setError(err.message); setBusy(false) }
   }
 
   return (
     <form className="card" onSubmit={submit}>
       <div className="title">New resident</div>
-      <p className="small muted">They log in with their mobile number. We SMS them a temporary password (valid 7 days), and the app makes them choose their own the first time they log in.</p>
+      <p className="small muted">They log in with their mobile number. We email them a temporary password (valid 7 days), and the app makes them choose their own the first time they log in.</p>
       <div className="row gap wrap">
         <label className="grow">Full name<input value={form.name} onChange={set('name')} required maxLength={80} /></label>
         <label>Flat<input value={form.flatNumber} onChange={set('flatNumber')} placeholder="e.g. B-204" required maxLength={20} /></label>
       </div>
       <div className="row gap wrap">
         <label className="grow">Mobile number<input inputMode="numeric" maxLength={10} value={form.phone} onChange={set('phone')} required /></label>
-        <label className="grow">Email <span className="hint">optional, lets them reset their password</span><input type="email" value={form.email} onChange={set('email')} /></label>
+        <label className="grow">Email <span className="hint">their login details are sent here</span><input type="email" required value={form.email} onChange={set('email')} /></label>
       </div>
       <ErrorBox error={error} />
       <div className="row gap">
         <button type="button" className="secondary grow" onClick={onCancel}>Cancel</button>
-        <button className="primary grow" disabled={busy || form.phone.length !== 10}>{busy ? 'Adding…' : 'Add and send SMS'}</button>
+        <button className="primary grow" disabled={busy || form.phone.length !== 10 || !form.email.trim()}>{busy ? 'Adding…' : 'Add and send email'}</button>
       </div>
     </form>
   )
 }
 
 function Credentials({ c, onClose }) {
-  const copy = () => navigator.clipboard?.writeText(c.smsText)
+  const copy = () => navigator.clipboard?.writeText(c.messageText)
   return (
-    <div className={`card ${c.smsSent ? 'success-card' : 'demo-card'}`}>
+    <div className={`card ${c.emailSent ? 'success-card' : 'demo-card'}`}>
       <div className="row between">
-        <div className="title">{c.smsSent ? <><Ic as={CircleCheck} className="ok" /> SMS sent to {c.user.phone}</> : `Account ready for ${c.user.name}`}</div>
+        <div className="title">{c.emailSent ? <><Ic as={CircleCheck} className="ok" /> Email sent to {c.sentTo}</> : `Account ready for ${c.user.name}`}</div>
         <button className="icon-btn" onClick={onClose} aria-label="Close"><Ic as={X} /></button>
       </div>
-      {c.smsSent ? (
-        <p className="small">{c.user.name} (flat {c.user.flatNumber}) got their login details by SMS. The temporary password works until {fmtDate(c.validUntil)}.</p>
+      {c.emailSent ? (
+        <p className="small">{c.user.name} (flat {c.user.flatNumber}) got their login details by email. The temporary password works until {fmtDate(c.validUntil)}.</p>
       ) : (
         <>
-          <div className="warn small">Demo mode: SMS isn't set up on this server, so nothing was sent. Give them these details yourself:</div>
+          <div className="warn small">{c.user.email ? "Demo mode: email isn't set up on this server, so nothing was sent." : 'This resident has no email on file, so nothing was sent.'} Give them these details yourself:</div>
           <div className="cred-grid">
             <span className="muted">Login</span><b>{c.user.phone}</b>
             <span className="muted">Temporary password</span><b className="demo-code">{c.demoPassword}</b>
             <span className="muted">Valid until</span><span>{fmtDate(c.validUntil)}</span>
           </div>
-          <button className="secondary small" onClick={copy}><Ic as={Copy} /> Copy the SMS text</button>
+          <button className="secondary small" onClick={copy}><Ic as={Copy} /> Copy message</button>
         </>
       )}
     </div>

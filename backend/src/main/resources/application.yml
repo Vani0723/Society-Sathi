@@ -11,6 +11,9 @@ server:
 spring:
   application:
     name: society-staff
+  # When run from backend/, settings such as MAIL_* can also come from the project's .env file (never committed).
+  config:
+    import: "optional:file:../.env[.properties],optional:file:./.env[.properties]"
   datasource:
     # File-based H2 so data survives restarts with zero setup. Use the "mysql" profile for MySQL.
     url: jdbc:h2:file:./data/societystaff;MODE=MySQL;DATABASE_TO_LOWER=TRUE
@@ -49,19 +52,13 @@ app:
     key-file: ./data/vapid.properties
     # Chrome/Edge/Android (FCM), Firefox, Edge legacy (WNS), Safari/iOS.
     allowed-hosts: fcm.googleapis.com,push.services.mozilla.com,notify.windows.com,push.apple.com
-  # Public address of the app, used in SMS messages. Render sets RENDER_EXTERNAL_URL by itself.
+  # Public address of the app, used in the login emails sent to new residents. Render sets RENDER_EXTERNAL_URL by itself.
   public-url: ${PUBLIC_URL:${RENDER_EXTERNAL_URL:}}
   mail:
-    # Sender address for codes. Plus either BREVO_API_KEY (Brevo's free email API, works on Render)
+    # Sender address for codes and new residents' login details. Plus either BREVO_API_KEY (Brevo's free email API, works on Render)
     # or MAIL_HOST/MAIL_USERNAME/MAIL_PASSWORD (SMTP, e.g. Gmail with an app password).
     from: ${MAIL_FROM:}
     brevo-api-key: ${BREVO_API_KEY:}
-  sms:
-    country-code: ${SMS_COUNTRY_CODE:+91}
-    twilio:
-      account-sid: ${TWILIO_ACCOUNT_SID:}
-      auth-token: ${TWILIO_AUTH_TOKEN:}
-      from: ${TWILIO_FROM:}
   auth:
     # With no email service set up, show sign-up codes on screen (demo). Set false in real use.
     show-codes-without-email: ${SHOW_DEMO_CODES:true}

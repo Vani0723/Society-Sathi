@@ -34,10 +34,10 @@ public class AdminService {
     private final DtoMapper mapper;
     private final LiveEventService live;
     private final PushSubscriptionRepository pushSubscriptions;
-    private final com.societystaff.messaging.SmsService sms;
+    private final com.societystaff.messaging.EmailService email;
     private final AuthService auth;
 
-    /** Shown in the SMS so new residents know where to log in. */
+    /** Shown in the email so new residents know where to log in. */
     @org.springframework.beans.factory.annotation.Value("${app.public-url:}")
     private String publicUrl;
 
@@ -82,7 +82,7 @@ public class AdminService {
         return mapper.user(u);
     }
 
-    /** A new resident added by the office: login = phone, temporary password by SMS, own password on first login. */
+    /** A new resident added by the office: login = phone, temporary password by email, own password on first login. */
     @Transactional
     public ResidentCredentials createResident(User admin, CreateResidentRequest req) {
         if (users.existsByPhone(req.phone())) {
@@ -94,14 +94,12 @@ public class AdminService {
         u.setRole(Role.RESIDENT);
         u.setSociety(societyOf(admin));
         u.setFlatNumber(req.flatNumber().trim().toUpperCase());
-        if (req.email() != null && !req.email().isBlank()) {
-            u.setEmail(auth.claimEmail(req.email(), u));
-        }
+        u.setEmail(auth.claimEmail(req.email(), u));
         u.setStatus(AccountStatus.ACTIVE);
         return issueTemporaryPassword(u, true);
     }
 
-    /** Forgot their password and has no email: the office sends a new temporary one. */
+    /** Locked out: the office sends a new temporary password to the resident's email (or shows it if there is none). */
     @Transactional
     public ResidentCredentials resetPassword(User admin, Long userId) {
         User u = managedUser(admin, userId);
@@ -121,13 +119,18 @@ public class AdminService {
         users.save(u);
 
         String where = publicUrl == null || publicUrl.isBlank() ? "the SocietySathi app" : publicUrl.trim();
-        String text = (isNew
-                ? "Welcome to %s on SocietySathi! ".formatted(u.getSociety().getName())
-                : "SocietySathi: your password was reset by the society office. ")
-                + "Log in at %s with your mobile number %s and password %s (valid %d days). You'll choose your own password after logging in."
-                .formatted(where, u.getPhone(), temp, TEMP_PASSWORD_DAYS);
-        boolean sent = sms.send(u.getPhone(), text);
-        return new ResidentCredentials(mapper.user(u), sent, sent ? null : temp.toString(), sent ? null : text, until);
+        String text = "Hi " + u.getName() + ",\n\n"
+                + (isNew
+                    ? "Welcome to %s on SocietySathi! The society office has created your account.".formatted(u.getSociety().getName())
+                    : "The society office has reset your SocietySathi password.")
+                + "\n\nLog in at: %s\nMobile number: %s\nTemporary password: %s\n\n".formatted(where, u.getPhone(), temp)
+                + "This password works for %d days. You'll choose your own password right after logging in.\n\n".formatted(TEMP_PASSWORD_DAYS)
+                + "If you didn't expect this email, please tell your society office.\n\n- SocietySathi";
+        String subject = isNew ? "Your SocietySathi login" : "Your new SocietySathi password";
+        String to = u.getEmail();
+        boolean sent = to != null && !to.isBlank() && email.send(to, subject, text);
+        return new ResidentCredentials(mapper.user(u), sent, sent ? to : null,
+                sent ? null : temp.toString(), sent ? null : text, until);
     }
 
     // ---------- guards ----------

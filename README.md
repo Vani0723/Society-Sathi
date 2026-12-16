@@ -9,7 +9,7 @@ The free hosting sleeps when unused, so the first visit can take about a minute,
 
 > **Hosting:** the button above puts it on Render's free plan. To run it on your own server with Docker and HTTPS, see [DEPLOY.md](DEPLOY.md).
 
-Residents find and hire cooks, maids and repair workers. Residents sign up with their phone number and confirm their email, or the society office adds them and they get a temporary password by SMS. Each society has an admin who creates guard accounts and verifies staff IDs. Staff mark their leave (for example, going home in December or June). Security guards replace the paper gate register with a tap-to-mark IN/OUT screen. Residents get an alert when their cook or maid enters or leaves the society.
+Residents find and hire cooks, maids and repair workers. Residents sign up with their phone number and confirm their email, or the society office adds them and they get a temporary password by email. Each society has an admin who creates guard accounts and verifies staff IDs. Staff mark their leave (for example, going home in December or June). Security guards replace the paper gate register with a tap-to-mark IN/OUT screen. Residents get an alert when their cook or maid enters or leaves the society.
 
 ## Stack
 
@@ -165,7 +165,7 @@ All endpoints are under `/api`. Send `Authorization: Bearer <token>` except for 
 | GET | `/societies/{id}/directory` · `/notices` · `/amenities` · `/amenities/{a}/members` · `/events` | members of that society (staff: directory and notices) |
 | POST/PUT/DELETE | `/societies/{id}/contacts…` · `/notices…` · `/amenities…` · `/amenities/{a}/members…` · `/events…` | that society's admin |
 | GET | `/admin/summary` · `/admin/residents?status=` · `/admin/guards` · `/admin/staff` | admin |
-| POST | `/admin/residents` (add, sends SMS) · `/admin/users/{id}/reset-password` · `/admin/residents/{id}/approve` · `/admin/guards` · `/admin/users/{id}/enable`, `/disable` · `/admin/staff/{id}/verify`, `/unverify` | admin |
+| POST | `/admin/residents` (add, emails the login) · `/admin/users/{id}/reset-password` · `/admin/residents/{id}/approve` · `/admin/guards` · `/admin/users/{id}/enable`, `/disable` · `/admin/staff/{id}/verify`, `/unverify` | admin |
 
 ## Project layout
 
@@ -228,12 +228,12 @@ There are three ways a flat gets access to a members-only facility (pool, gym an
 | Who | How they get in |
 |---|---|
 | **Resident who signs up** | Phone number, password, flat and **email**. A 6-digit code goes to the email (valid 10 minutes, 5 tries, a new one after 60 s). Once it's entered, they're in, with no waiting for the admin. |
-| **New resident added by the office** | The admin adds them. They get an SMS: login = their phone number, plus a temporary password valid for 7 days. The first login opens a *choose your password* screen, and the server blocks every other feature until it's done. |
-| **Forgot password** | *Forgot password?* on the login screen sends a code to their email. Without an email, the office uses *Send new password*. |
+| **New resident added by the office** | The admin adds them with their email. They get an email: login = their phone number, plus a temporary password valid for 7 days. The first login opens a *choose your password* screen, and the server blocks every other feature until it's done. |
+| **Forgot password** | *Forgot password?* on the login screen sends a code to their email. The office can also use *Send new password*, which emails a new temporary one. |
 
 **Email:** set `BREVO_API_KEY` (free Brevo account, works on Render), or SMTP with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` (for example Gmail with an app password). Set `MAIL_FROM` to the sender address.
-**SMS:** set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (`SMS_COUNTRY_CODE` defaults to `+91`). `PUBLIC_URL` is put in the text as the app link (Render fills it in by itself).
-**Without keys** the app runs in **demo mode**: the email code is shown on screen and the admin sees the temporary password with a *copy SMS text* button. Set `SHOW_DEMO_CODES=false` to stop showing codes on a real site.
+The same email settings send new residents their login details. `PUBLIC_URL` is put in that email as the app link (Render fills it in by itself). For local runs, these settings can go in the project's `.env` file (see `.env.example`).
+**Without keys** the app runs in **demo mode**: the email code is shown on screen and the admin sees the temporary password with a *copy message* button. Set `SHOW_DEMO_CODES=false` to stop showing codes on a real site.
 
 ## Working hours and how much staff take on
 

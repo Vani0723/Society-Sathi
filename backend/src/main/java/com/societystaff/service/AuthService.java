@@ -177,7 +177,7 @@ public class AuthService {
                 : new AuthResponse(null, mapper.user(u));
     }
 
-    /** First login with the temporary password from the SMS: choose your own before using the app. */
+    /** First login with the temporary password from the email: choose your own before using the app. */
     @Transactional
     public UserDto setFirstPassword(User current, SetPasswordRequest req) {
         User u = users.findById(current.getId()).orElseThrow();

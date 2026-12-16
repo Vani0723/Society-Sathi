@@ -40,7 +40,7 @@ export default function ForgotPassword() {
           <label>Mobile number<input inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} required /></label>
           <ErrorBox error={error} />
           <button className="primary" disabled={busy || phone.length !== 10}>{busy ? 'Sending…' : 'Send code'}</button>
-          <p className="muted small">No email on your account? Your society office can send you a new password by SMS.</p>
+          <p className="muted small">No email on your account? Ask your society office to add it and send you a new password.</p>
           <p className="muted small"><Link to="/login">Back to log in</Link></p>
         </form>
       ) : (

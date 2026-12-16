@@ -21,9 +21,6 @@ services:
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
-      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
-      TWILIO_FROM: ${TWILIO_FROM:-}
       SHOW_DEMO_CODES: ${SHOW_DEMO_CODES:-true}
       TZ: Asia/Kolkata
       JAVA_OPTS: -XX:MaxRAMPercentage=75 -XX:+UseSerialGC -Duser.timezone=Asia/Kolkata

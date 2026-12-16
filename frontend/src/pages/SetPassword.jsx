@@ -4,7 +4,7 @@ import { useAuth } from '../auth.jsx'
 import { ErrorBox } from '../components/ui.jsx'
 import AuthShell from '../components/AuthShell.jsx'
 
-/** First login with the temporary password from the SMS. Nothing else opens until this is done (the server enforces it too). */
+/** First login with the temporary password from the email. Nothing else opens until this is done (the server enforces it too). */
 export default function SetPassword() {
   const { user, refresh, logout } = useAuth()
   const [form, setForm] = useState({ password: '', again: '' })

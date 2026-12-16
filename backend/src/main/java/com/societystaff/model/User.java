@@ -62,7 +62,7 @@ public class User {
     @Column(columnDefinition = "boolean default false not null")
     private boolean emailVerified;
 
-    /** Set when the admin creates the account with a temporary password sent by SMS. */
+    /** Set when the admin creates the account with a temporary password sent by email. */
     @Column(columnDefinition = "boolean default false not null")
     private boolean mustChangePassword;
 
