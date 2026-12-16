@@ -132,15 +132,28 @@ function BookingSheet({ staff, date, onClose, onDone }) {
           <h3>Request {staff.name}</h3>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Ic as={X} /></button>
         </div>
-        <Rates staff={staff} highlight={form.type} />
         <FreeSlots slots={staff.freeSlots} />
 
-        <div className="segmented">
-          {[['REGULAR', 'Monthly'], ['TEMPORARY', 'Few days'], ['ONE_TIME', 'One time']].map(([k, l]) => (
-            <button type="button" key={k} className={form.type === k ? 'on' : ''} disabled={k !== 'ONE_TIME' && flatsFull}
-              title={k !== 'ONE_TIME' && flatsFull ? `Already works for ${staff.maxFlats} flats, their limit` : undefined}
-              onClick={() => setForm({ ...form, type: k, endDate: k === 'ONE_TIME' ? form.startDate : k === 'REGULAR' ? '' : form.endDate })}>{l}</button>
-          ))}
+        <div className="field-label">How do you want to book?</div>
+        <div className="plan-list book-types" role="radiogroup" aria-label="Booking type">
+          {[
+            ['REGULAR', 'Monthly', staff.expectedMonthlyRate, 'month', 'Regular work'],
+            ['TEMPORARY', 'Per day', staff.dailyRate, 'day', 'For a few days'],
+            ['ONE_TIME', 'Per visit', staff.perVisitRate, 'visit', 'One visit'],
+          ].map(([k, label, rate, unit, hint]) => {
+            const blocked = k !== 'ONE_TIME' && flatsFull
+            return (
+              <button type="button" key={k} role="radio" aria-checked={form.type === k}
+                className={`plan ${form.type === k ? 'on' : ''}`} disabled={blocked}
+                title={blocked ? `Already works for ${staff.maxFlats} flats, their limit` : undefined}
+                onClick={() => setForm({ ...form, type: k, endDate: k === 'ONE_TIME' ? form.startDate : k === 'REGULAR' ? '' : form.endDate })}>
+                <span className="plan-name">{label}</span>
+                <b>{rate != null ? money(rate) : '—'}</b>
+                <span className="plan-hint">{blocked ? 'Fully booked' : rate != null ? `per ${unit}` : 'ask price'}</span>
+                <span className="plan-hint muted">{hint}</span>
+              </button>
+            )
+          })}
         </div>
 
         <div className="row gap">

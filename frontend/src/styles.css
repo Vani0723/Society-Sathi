@@ -569,3 +569,15 @@ a.pill { text-decoration: none; }
   .tab.active { background: rgba(245, 194, 17, .13); color: #fff; }
   .tab.active .tab-icon { background: var(--accent); color: #1f2421; box-shadow: none; }
 }
+
+/* booking sheet: Monthly / Per day / Per visit cards */
+.field-label { font-size: .84rem; color: var(--muted); font-weight: 600; margin-bottom: -.35rem; }
+.book-types { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.book-types .plan { gap: .1rem; padding: .7rem .3rem; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+.book-types .plan:hover:not(:disabled) { border-color: #b8beb9; }
+.book-types .plan-name { font-weight: 700; color: var(--text); font-size: .86rem; }
+.book-types .plan b { font-size: 1.08rem; }
+.plan-hint { font-size: .7rem; line-height: 1.25; color: var(--muted); }
+.book-types .plan.on { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 194, 17, .25); }
+.book-types .plan.on b { color: var(--text); }
+.book-types .plan:disabled { opacity: .45; cursor: not-allowed; }
