@@ -17,6 +17,8 @@ export default function FindStaff() {
   const category = params.get('category') || 'COOK'
   const date = params.get('date') || isoDay()
   const onlyAvailable = params.get('all') !== '1'
+  // From "book a temporary replacement": open bookings on Per day instead of Monthly.
+  const preferType = ['REGULAR', 'TEMPORARY', 'ONE_TIME'].includes(params.get('book')) ? params.get('book') : null
   const update = (k, v) => { const p = new URLSearchParams(params); p.set(k, v); setParams(p) }
 
   const { data, error, loading } = useApi(`/staff?category=${category}&date=${date}&onlyAvailable=${onlyAvailable}`)
@@ -85,19 +87,19 @@ export default function FindStaff() {
       </ul>
 
       {booking && (
-        <BookingSheet staff={booking} date={date} onClose={() => setBooking(null)}
+        <BookingSheet staff={booking} date={date} preferType={preferType} onClose={() => setBooking(null)}
           onDone={() => { setBooking(null); setDone(`Request sent to ${booking.name}. You'll get an alert when they reply.`) }} />
       )}
     </>
   )
 }
 
-function BookingSheet({ staff, date, onClose, onDone }) {
+function BookingSheet({ staff, date, preferType, onClose, onDone }) {
   const repair = isRepair(staff.category)
   const flatsFull = staff.flatsTaken >= staff.maxFlats
   const jobsFull = staff.jobsOnDate >= staff.maxJobsPerDay
   const [from, to] = workWindow(staff.category)
-  const firstType = repair || flatsFull ? 'ONE_TIME' : 'REGULAR'
+  const firstType = repair || flatsFull ? 'ONE_TIME' : preferType ?? 'REGULAR'
   const [form, setForm] = useState({
     type: firstType, startDate: date, endDate: firstType === 'ONE_TIME' ? date : '', timing: '', note: '',
     visitTime: repair ? '10:00' : staff.category === 'COOK' ? '08:00' : '09:00', secondVisitTime: '',

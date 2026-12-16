@@ -35,7 +35,7 @@ export default function ResidentHome() {
               {status === 'INSIDE' && <>Entered at <b>{fmtTime(entryTime)}</b></>}
               {status === 'LEFT' && <>Came {fmtTime(entryTime)}, left {fmtTime(exitTime)} ({duration(entryTime, exitTime)})</>}
               {status === 'ON_LEAVE' && (
-                <>On leave until <b>{fmtDate(e.staff.leaveUntil)}</b>. <Link to={`/find?category=${e.staff.category}`}>Book a temporary replacement →</Link></>
+                <>On leave until <b>{fmtDate(e.staff.leaveUntil)}</b>. <Link to={`/find?category=${e.staff.category}&book=TEMPORARY`}>Book a temporary replacement →</Link></>
               )}
               {status === 'NOT_ARRIVED' && 'Not entered the gate yet today.'}
             </div>
